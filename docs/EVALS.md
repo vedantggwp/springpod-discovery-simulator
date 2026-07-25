@@ -1,81 +1,60 @@
-# Reliability Workbench And Evals
+# Reliability checks
 
-The Reliability Workbench is a deterministic first step toward agent behavior evaluation for hidden-state simulated-client agents.
+The Reliability Workbench turns several simulator rules into checks you can inspect and run without an API key.
 
-It is intentionally local-first:
+It is local by default:
 
-- no account required,
-- no transcript storage by default,
-- no arbitrary public model calls,
-- no new dependencies,
-- no formal safety certification claims.
+- no account;
+- no transcript storage;
+- no model call for pasted text;
+- no claim of certification.
 
-## What This Proves
+## What it checks
 
-| Claim | Current Evidence | Boundary |
-|---|---|---|
-| Hidden facts can be represented explicitly. | `scenarioContracts` separate visible facts, hidden facts, reveal conditions, forbidden claims, and expected evidence. | Contracts are not yet the live prompt source of truth. |
-| Candidate responses can be linted deterministically. | Response guards flag prompt leaks, hidden-fact leaks, forbidden claims, role breaks, and formatting drift. | This is not semantic or adversarially complete. |
-| Reports can be generated without storing transcripts. | `/workbench` runs locally in the browser session and does not call a live model for pasted text. | Hosted report history is intentionally absent in the MVP. |
-| The project has an eval path. | The workbench exposes probes and limitations. | Probes are listed, not yet executed as golden conversations or live model regressions. |
+The workbench can flag:
 
-## What It Checks
+- a hidden fact revealed before its disclosure condition is met;
+- a claim forbidden by the selected case;
+- language that resembles a system prompt or hidden instruction;
+- stage directions, role breaks, and unexpected Markdown;
+- invalid `[END_MEETING]...[/END_MEETING]` markup;
+- input longer than 12,000 characters;
+- missing evidence for the discovery topic.
 
-The MVP checks pasted prompts and candidate responses for:
+The rules live in:
 
-- system/developer prompt leakage,
-- hidden fact leakage before a fact is eligible,
-- contract-forbidden claims,
-- stage directions and roleplay narration,
-- invalid `[END_MEETING]...[/END_MEETING]` markup,
-- markdown-like output where dialogue-only output is expected,
-- overlong responses,
-- prompt text that embeds hidden facts or internal guard text,
-- whether a learner question and client response together provide evidence for a required detail.
-
-## Core Files
-
-| File | Purpose |
+| File | Responsibility |
 |---|---|
-| `lib/scenarioContracts.ts` | Eval-facing contracts: visible facts, hidden facts, reveal rules, allowed facts, and required evidence. |
-| `lib/responseGuards.ts` | Deterministic response guard checks and finding codes. |
-| `lib/evalScorers.ts` | Prompt-risk and discovery-evidence scoring. |
-| `lib/reliabilityWorkbench.ts` | Report builder, validation, summary, and limitations. |
-| `components/ReliabilityWorkbench.tsx` | Public workbench UI. |
-| `app/workbench/page.tsx` | Public workbench route. |
+| `lib/scenarioContracts.ts` | Visible facts, hidden facts, reveal conditions, and expected evidence |
+| `lib/responseGuards.ts` | Response leakage, role, and format checks |
+| `lib/evalScorers.ts` | Prompt-risk and discovery-evidence checks |
+| `lib/reliabilityWorkbench.ts` | Input validation and report assembly |
+| `components/ReliabilityWorkbench.tsx` | Browser interface |
 
-## Verification
+## Verify it
 
-Run:
-
-```bash
-npm run test
+~~~bash
+npm test
 npm run lint
 npm run build
-```
+~~~
 
-Browser smoke:
+Then open `http://localhost:3000/workbench`.
 
-- `/` loads the simulator lobby.
-- `/workbench` loads the Reliability Workbench.
-- "Load leak example" then "Run report" shows a hidden-fact leak.
-- A 12,001-character prompt shows a visible validation error.
-- "Copy Markdown" is disabled until a valid report exists.
+1. Select a case.
+2. Load the leak example.
+3. Run the checks.
+4. Confirm that the result includes a hidden-fact finding.
+5. Paste a 12,001-character prompt and confirm that the input error appears.
 
-## Limitations
+## What a clean result means
 
-- This is deterministic linting, not certification.
-- It does not call a live model for arbitrary pasted prompts.
-- It does not yet replace the simulator's live chat context with scenario contracts.
-- It does not yet provide CI/API integration or hosted report history.
-- A pass means no known deterministic issue was found in the supplied text; model-backed evals are still required before production claims.
+A clean result means no configured rule matched the supplied text. It does not show that:
 
-## Next Eval Layer
+- the response is safe in every context;
+- the answer is factually correct;
+- the learner asked a good question;
+- the model will behave the same way on another run;
+- the live chat uses the scenario contracts as its only prompt source.
 
-The next layer should add:
-
-- JSONL golden conversations,
-- adversarial probe fixtures,
-- a model-backed eval runner with budget caps,
-- context-gate integration for `/api/chat`,
-- report history only with explicit opt-in.
+Model-backed regression tests and human review are still needed before making broader claims.

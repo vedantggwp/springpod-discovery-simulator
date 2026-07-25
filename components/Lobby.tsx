@@ -3,9 +3,6 @@
 import Link from "next/link";
 import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { SkeletonCard } from "./Skeleton";
-import { WhatsNewBanner } from "./WhatsNewBanner";
 import type { ScenarioV2 } from "@/lib/scenarios";
 
 interface LobbyProps {
@@ -13,249 +10,169 @@ interface LobbyProps {
   onSelect: (scenarioId: string) => void;
   isLoading?: boolean;
 }
-
-interface ScenarioCardProps {
+interface ScenarioRowProps {
   scenario: ScenarioV2;
   onSelect: () => void;
   index: number;
 }
 
-// Difficulty: glowing green LED indicators
-function DifficultyDots({ difficulty }: { difficulty: "easy" | "medium" | "hard" }) {
-  const levels = { easy: 1, medium: 2, hard: 3 };
-  const level = levels[difficulty];
-
-  return (
-    <div className="flex items-center gap-2" aria-label={`Difficulty: ${difficulty}`}>
-      <span className="font-heading text-gray-400 text-xs uppercase tracking-widest">Difficulty</span>
-      <div className="flex gap-1.5">
-        {[1, 2, 3].map((dot) => (
-          <div
-            key={dot}
-            className={cn(
-              "w-2.5 h-2.5 rounded-full transition-shadow duration-200",
-              dot <= level
-                ? "bg-springpod-green shadow-[0_0_8px_rgba(34,197,94,0.8),0_0_12px_rgba(34,197,94,0.4)]"
-                : "bg-gray-600/80"
-            )}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Industry → icon (emoji) so cards have distinct visuals without duplication */
-const INDUSTRY_ICON: Record<string, string> = {
-  "Public Sector": "🏛️",
-  Banking: "🏦",
-  Automotive: "🚗",
-  Technology: "💻",
-  Healthcare: "🏥",
-  Retail: "🛒",
-  "Financial Services": "📊",
-};
-
-function getIndustryIcon(industry: string | null | undefined): string {
-  if (!industry) return "📋";
-  return INDUSTRY_ICON[industry] ?? "📋";
-}
-
-const ScenarioCard = memo(function ScenarioCard({
+const ScenarioRow = memo(function ScenarioRow({
   scenario,
   onSelect,
   index,
-}: ScenarioCardProps) {
+}: ScenarioRowProps) {
   const prefersReducedMotion = useReducedMotion();
-  const industryIcon = getIndustryIcon(scenario.company_industry);
+  const caseNumber = String(index + 1).padStart(2, "0");
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
+    <motion.li
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.12 }}
-      whileHover={
-        prefersReducedMotion
-          ? undefined
-          : { y: -5, transition: { type: "spring", stiffness: 300 } }
-      }
-      className="group relative p-6 rounded-lg flex flex-col backdrop-blur-xl bg-slate-900/40 overflow-visible"
+      transition={{ delay: index * 0.07, duration: 0.45 }}
+      className="border-t border-white/[0.09]"
     >
-      {/* Corner brackets: 10px L-shaped, springpod-green, glow on hover */}
-      <span className="absolute left-0 top-0 w-[10px] h-[10px] border-l-2 border-t-2 border-springpod-green opacity-30 group-hover:opacity-100 group-hover:shadow-[0_0_10px_rgba(34,197,94,0.6)] transition-all duration-200 pointer-events-none rounded-tl" aria-hidden />
-      <span className="absolute right-0 top-0 w-[10px] h-[10px] border-r-2 border-t-2 border-springpod-green opacity-30 group-hover:opacity-100 group-hover:shadow-[0_0_10px_rgba(34,197,94,0.6)] transition-all duration-200 pointer-events-none rounded-tr" aria-hidden />
-      <span className="absolute left-0 bottom-0 w-[10px] h-[10px] border-l-2 border-b-2 border-springpod-green opacity-30 group-hover:opacity-100 group-hover:shadow-[0_0_10px_rgba(34,197,94,0.6)] transition-all duration-200 pointer-events-none rounded-bl" aria-hidden />
-      <span className="absolute right-0 bottom-0 w-[10px] h-[10px] border-r-2 border-b-2 border-springpod-green opacity-30 group-hover:opacity-100 group-hover:shadow-[0_0_10px_rgba(34,197,94,0.6)] transition-all duration-200 pointer-events-none rounded-br" aria-hidden />
-
-      {/* Company icon: industry emoji */}
-      <div className="flex justify-center mb-4">
-        <div
-          className="backdrop-blur-xl bg-slate-900/40 w-16 h-16 sm:w-20 sm:h-20 border border-white/10 flex items-center justify-center text-xl sm:text-2xl rounded-lg"
-          aria-hidden="true"
-        >
-          {industryIcon}
-        </div>
-      </div>
-
-      {/* Company Name */}
-      <h2 className="font-heading uppercase tracking-widest text-springpod-green text-springpod-glow text-lg text-center mb-2 leading-relaxed">
-        {scenario.company_name}
-      </h2>
-
-      {/* Tagline: caption */}
-      {scenario.company_tagline && (
-        <p className="font-body font-medium text-gray-500 text-sm text-center mb-3 line-clamp-2">
-          {scenario.company_tagline}
-        </p>
-      )}
-
-      {/* Single row: industry + difficulty */}
-      <div className="flex items-center justify-center gap-3 mb-4 flex-wrap">
-        <span className="font-body font-medium text-stellar-cyan text-sm">
-          {scenario.company_industry ?? "—"}
-        </span>
-        <DifficultyDots difficulty={scenario.difficulty} />
-      </div>
-
-      {/* View Brief Button: LED flicker + rest-state fill */}
       <button
+        type="button"
         onClick={onSelect}
-        aria-label={`View brief for ${scenario.company_name}`}
-        className={cn(
-          "mt-auto font-heading text-sm uppercase tracking-widest text-springpod-green text-springpod-glow",
-          "border-2 border-springpod-green bg-springpod-green/10 px-4 py-2 min-h-[44px] min-w-[44px]",
-          "hover:bg-springpod-green hover:text-black transition-colors animate-led-flicker",
-          "focus-visible:ring-2 focus-visible:ring-springpod-green",
-          "focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-        )}
+        aria-label={`Open brief for ${scenario.company_name}`}
+        className="group grid w-full grid-cols-[3.25rem_1fr] gap-x-4 gap-y-3 py-5 text-left transition-colors hover:bg-white/[0.025] focus-visible:bg-white/[0.035] sm:grid-cols-[4rem_1.3fr_0.8fr_auto] sm:items-center sm:gap-6 sm:px-2"
       >
-        VIEW BRIEF →
+        <span className="font-heading text-xs tracking-[0.2em] text-case-muted tabular-nums">
+          {caseNumber}
+        </span>
+
+        <span className="min-w-0">
+          <span className="block font-body text-lg font-semibold text-[#f2efe8] sm:text-xl">
+            {scenario.company_name}
+          </span>
+          <span className="mt-1 block font-body text-sm leading-5 text-case-muted">
+            {scenario.company_tagline}
+          </span>
+        </span>
+
+        <span className="col-start-2 flex flex-wrap gap-x-4 gap-y-1 font-heading text-[10px] uppercase tracking-[0.16em] text-case-muted sm:col-start-auto">
+          <span>{scenario.company_industry}</span>
+          <span>{scenario.difficulty}</span>
+          <span>{scenario.max_turns} questions</span>
+        </span>
+
+        <span className="col-start-2 font-heading text-[11px] uppercase tracking-[0.18em] text-case-amber sm:col-start-auto">
+          Open brief <span aria-hidden="true">↗</span>
+        </span>
       </button>
-    </motion.div>
+    </motion.li>
   );
 });
 
 export function Lobby({ scenarios, onSelect, isLoading }: LobbyProps) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-8">
-      {/* Skip to main content (visible on focus) */}
+    <main
+      id="main-content"
+      className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-5 py-8 sm:px-10 sm:py-12"
+    >
       <a
-        href="#main-content"
-        className="absolute left-[-9999px] top-4 z-[100] px-4 py-2 font-heading text-sm uppercase tracking-widest rounded bg-springpod-green text-black ring-2 ring-white focus:left-4 focus:outline-none"
+        href="#engagements"
+        className="absolute left-[-9999px] top-4 z-[100] bg-case-amber px-4 py-2 font-heading text-xs uppercase tracking-widest text-black focus:left-4"
       >
-        Skip to main content
+        Skip to engagements
       </a>
-      {/* Banner: full-width at top, never overlaps content */}
-      <div className="fixed top-0 left-0 right-0 z-50">
-        <WhatsNewBanner />
-      </div>
 
-      <div id="main-content" className="w-full flex flex-col items-center pt-24 sm:pt-24" tabIndex={-1}>
-      {/* Title: single strongest element */}
-      <motion.h1
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="font-heading uppercase tracking-widest text-springpod-green text-springpod-glow text-2xl text-center mb-4 leading-relaxed"
-      >
-        SELECT A CLIENT ENGAGEMENT
-      </motion.h1>
-
-      {/* Subtitle: one step below display (caption-level intro) */}
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.2 }}
-        className="font-body font-medium text-gray-400 text-lg text-center mb-6 max-w-md"
-      >
-        Review the client brief, then meet with your contact to discover their real business problem.
-      </motion.p>
-
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.22 }}
-        className="mb-6"
-      >
-        <Link
-          href="/workbench"
-          className={cn(
-            "rounded-lg border border-stellar-cyan/60 bg-stellar-cyan/10 px-4 py-2",
-            "font-heading text-xs uppercase tracking-widest text-stellar-cyan",
-            "transition hover:bg-stellar-cyan hover:text-black",
-            "focus-visible:ring-2 focus-visible:ring-stellar-cyan"
-          )}
-        >
-          Open Reliability Workbench
-        </Link>
-      </motion.div>
-
-      {/* What you can do (orientation): higher contrast */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.25 }}
-        className="font-body font-medium text-gray-300 text-base text-center mb-10 max-w-lg px-2"
-        role="region"
-        aria-label="How it works"
-      >
-        <ul className="orientation-list space-y-3 text-left inline-block pl-4">
-          <li>Pick a client and read their brief.</li>
-          <li>In the chat, uncover their real business problem (timed, limited questions).</li>
-          <li>Use the <strong className="text-gray-200">details tracker</strong> and <strong className="text-gray-200">hints</strong> to stay on track; open <strong className="text-gray-200">View brief</strong> anytime during the chat.</li>
-        </ul>
-      </motion.div>
-
-      {/* Loading State: skeleton cards + aria-live */}
-      {isLoading && (
-        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-3 gap-6 py-4" aria-live="polite" aria-busy="true">
-          {[1, 2, 3].map((i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
-      )}
-
-      {/* Cards Grid: announce count when loaded */}
-      {!isLoading && scenarios.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full" aria-live="polite" aria-label={`${scenarios.length} client engagements available`}>
-          {scenarios.map((scenario, index) => (
-            <ScenarioCard
-              key={scenario.id}
-              scenario={scenario}
-              onSelect={() => onSelect(scenario.id)}
-              index={index}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Empty State: friendlier, on-brand */}
-      {!isLoading && scenarios.length === 0 && (
-        <div className="text-center py-12 px-4" role="status">
-          <p className="font-body font-medium text-gray-400 text-lg mb-2">
-            No engagements yet.
-          </p>
-          <p className="font-body font-medium text-gray-500 text-sm">
-            Check back soon for new client scenarios.
+      <header className="border-t-2 border-case-amber pt-5 case-enter">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="case-label">Casebook / fictional client briefs</p>
+          <p className="font-heading text-xs tracking-[0.08em] text-case-muted">
+            Three cases · 15 questions each
           </p>
         </div>
-      )}
 
-      {/* Footer: readable contrast (gray-500/gray-400) */}
-      <motion.footer
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="mt-12 flex flex-col items-center gap-2 text-center"
-        role="contentinfo"
+        <div className="mt-12 grid gap-8 sm:grid-cols-[minmax(0,1fr)_18rem] sm:items-end">
+          <div>
+            <h1 className="max-w-3xl font-body text-4xl font-semibold leading-[0.98] tracking-[-0.04em] text-[#f2efe8] sm:text-6xl">
+              Find the question behind the brief.
+            </h1>
+            <p className="mt-6 max-w-2xl font-body text-base leading-7 text-case-muted sm:text-lg">
+              Practise a client discovery interview under a fixed question budget.
+              The client reveals useful detail only when the question earns it.
+            </p>
+          </div>
+
+          <dl className="grid grid-cols-3 gap-4 border-t border-white/[0.09] pt-4 sm:grid-cols-1">
+            <div className="sm:flex sm:items-baseline sm:justify-between">
+              <dt className="case-label">Practice</dt>
+              <dd className="mt-1 font-body text-sm text-[#f2efe8]">Brief → interview</dd>
+            </div>
+            <div className="sm:flex sm:items-baseline sm:justify-between">
+              <dt className="case-label">Feedback</dt>
+              <dd className="mt-1 font-body text-sm text-[#f2efe8]">Topic coverage</dd>
+            </div>
+            <div className="sm:flex sm:items-baseline sm:justify-between">
+              <dt className="case-label">Session</dt>
+              <dd className="mt-1 font-body text-sm text-[#f2efe8]">30 min local</dd>
+            </div>
+          </dl>
+        </div>
+      </header>
+
+      <Link
+        href="/workbench"
+        className="mt-10 flex min-h-14 flex-col justify-between gap-2 border-y border-white/[0.13] bg-case-panel/70 px-4 py-4 transition-colors hover:bg-case-raised focus-visible:bg-case-raised sm:flex-row sm:items-center"
       >
-        <p className="font-body font-medium text-gray-500 text-sm">
-          Use ↹ Tab to navigate • Press Enter to select
+        <span>
+          <span className="case-label text-case-teal">Response checks</span>
+          <span className="mt-1 block max-w-2xl font-body text-sm leading-6 text-case-muted">
+            Inspect a prompt and client response for known leaks, role breaks, and missing evidence.
+          </span>
+        </span>
+        <span className="shrink-0 font-heading text-sm font-semibold text-case-amber">
+          Open workbench <span aria-hidden="true">→</span>
+        </span>
+      </Link>
+
+      <section id="engagements" aria-labelledby="engagements-heading" className="mt-16">
+        <div className="mb-3 flex items-end justify-between gap-4">
+          <h2 id="engagements-heading" className="case-label">
+            Select an engagement
+          </h2>
+          <span className="font-heading text-[10px] uppercase tracking-[0.16em] text-case-muted">
+            Choose a case
+          </span>
+        </div>
+
+        {isLoading ? (
+          <div
+            className="border-y border-white/[0.09] py-10 font-body text-sm text-case-muted"
+            role="status"
+            aria-live="polite"
+          >
+            Loading practice cases…
+          </div>
+        ) : scenarios.length > 0 ? (
+          <ul
+            className="border-b border-white/[0.09]"
+            aria-label={`${scenarios.length} client engagements available`}
+          >
+            {scenarios.map((scenario, index) => (
+              <ScenarioRow
+                key={scenario.id}
+                scenario={scenario}
+                index={index}
+                onSelect={() => onSelect(scenario.id)}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p className="border-y border-white/[0.09] py-10 font-body text-sm text-case-muted">
+            No practice cases are available.
+          </p>
+        )}
+      </section>
+
+      <footer className="mt-auto border-t border-white/[0.09] pt-5">
+        <p className="max-w-3xl font-body text-xs leading-5 text-case-muted">
+          All organisations, people and figures in the simulator are fictional practice material.
+          This is an independent, unsolicited prototype and is not an official Springpod product.
         </p>
-        <p className="font-body font-medium text-gray-500 text-sm">
-          Springpod Discovery Simulator · Beta
-        </p>
-      </motion.footer>
-      </div>
-    </div>
+      </footer>
+    </main>
   );
 }

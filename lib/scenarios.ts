@@ -147,14 +147,6 @@ const hardcodedScenarios = Object.fromEntries(
   SCENARIOS.map((scenario) => [scenario.id, scenarioDataToLegacyScenario(scenario)])
 ) as Record<ScenarioId, Scenario>;
 
-export function getAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/9.x/pixel-art/svg?seed=${seed}&scale=120&radius=0`;
-}
-
-export function getContactPhotoUrl(seed: string): string {
-  return `https://api.dicebear.com/9.x/avataaars/svg?seed=${seed}&backgroundColor=b6e3f4`;
-}
-
 export function getScenario(id: ScenarioId): Scenario {
   return hardcodedScenarios[id];
 }

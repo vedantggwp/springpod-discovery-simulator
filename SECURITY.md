@@ -1,79 +1,63 @@
-# Security policy
+# Security
 
-## Reporting a vulnerability
+## Report a vulnerability
 
-If you discover a security vulnerability in this project, please report it privately first.
+Use a private [GitHub security advisory](https://github.com/vedantggwp/springpod-discovery-simulator/security/advisories/new). Do not put exploit details, credentials, or personal data in a public issue.
 
-- **Preferred:** open a [GitHub security advisory](https://github.com/vedantggwp/springpod-discovery-simulator/security/advisories/new) — the maintainer is notified privately and the disclosure is coordinated.
-- Alternative: email the maintainer at the address listed on their GitHub profile.
+A useful report includes the affected route or component, impact, reproduction steps, and any suggested mitigation.
 
-Please **do not** open a public issue for security problems.
+## Data flow
 
-When reporting, include:
-- A description of the vulnerability and its impact.
-- Steps to reproduce (or a proof-of-concept).
-- Affected component(s) (e.g. `app/api/chat/route.ts`, Supabase RLS, Vercel env).
-- Any suggested mitigation.
+- The browser sends the selected scenario ID and interview transcript to `POST /api/chat`.
+- The server validates the request, applies a per-client rate limit, and sends the conversation to OpenRouter.
+- The app does not intentionally write interview transcripts to its own database.
+- The browser stores the active transcript in `localStorage` for 30 minutes so the session can survive a refresh.
+- Optional Supabase credentials load scenario content. The app falls back to bundled fictional scenarios when Supabase is unavailable.
 
-We aim to acknowledge reports within 72 hours.
+Do not enter personal data, confidential client information, company secrets, or credentials. This repository is a practice simulator, not a system for real interviews or sensitive work.
 
-## Security model
+## Credential boundaries
 
-This is a public-facing training app with a thin server API. Three concerns matter:
+| Variable | Purpose | Browser-visible? |
+|---|---|---|
+| `OPENROUTER_API_KEY` | AI provider authentication and billing | No |
+| `SUPABASE_SECRET_KEY` | Optional server-side database maintenance | No |
+| `NEXT_PUBLIC_SUPABASE_URL` | Optional scenario database URL | Yes, by design |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Optional RLS-constrained database access | Yes, by design |
+| `UPSTASH_REDIS_REST_URL` / `TOKEN` | Optional shared rate limiting | No |
 
-### 1. API keys are split by trust boundary
+Server-only values must never use the `NEXT_PUBLIC_` prefix. The repository contains placeholders only; keep real values in `.env.local` or the deployment provider's encrypted environment settings.
 
-| Key | Role | Where used | Public? |
-|---|---|---|---|
-| `OPENROUTER_API_KEY` | OpenRouter billing identity | Server only | **NEVER** in client bundle |
-| `SUPABASE_SECRET_KEY` (service_role) | Bypasses RLS, full DB access | Server only | **NEVER** in client bundle |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (anon role) | Respects RLS | Server + client bundle | **Yes, by design** — Supabase's anon role is meant to be public; safety comes from RLS |
+## Implemented controls
 
-If you find any *server-only* key surfaced in client code, route, response body, or build artifact, that is a vulnerability — please report.
+- The chat route accepts JSON only.
+- Scenario IDs are limited to 1–64 alphanumeric, hyphen, or underscore characters.
+- Each request accepts at most 50 messages and 75,000 transcript characters.
+- User messages are capped at 500 characters; assistant-history entries are capped at 8,000.
+- Only user and assistant dialogue roles are accepted from the browser. Callers cannot add system instructions.
+- Requests are limited to 20 per minute for the derived client identifier.
+- Model output is rendered through React Markdown; links are restricted to `http` and `https`.
+- Supabase migrations enable row-level security. Public clients can read scenarios but cannot read session or message rows.
+- Development errors avoid logging request content or credentials.
 
-### 2. Row Level Security (RLS)
+## Accepted limitations
 
-Since v1.5.0, all three public tables have RLS enabled:
+- There is no user authentication.
+- The default rate limiter is in memory and scoped to one server instance. Configure Upstash for a multi-instance deployment.
+- The client identifier comes from forwarded IP headers supplied by the hosting boundary; it is not an identity or abuse-proof signal.
+- Model output is untrusted and variable. The prompt constraints reduce risk but do not prove safe or correct behaviour.
+- Next.js 16.2.11 clears the direct framework advisories found during this review. `npm audit --omit=dev` still reports 12 affected packages: 7 low, 2 moderate, and 3 high. The high findings come from PostCSS and Sharp versions bundled by Next; the moderate and low chain comes from the legacy AI SDK. The app does not accept uploaded images or untrusted CSS, but these packages still need upstream patches or a tested SDK migration.
+- The full audit, including development tools, reports 27 affected packages: 7 low, 2 moderate, and 18 high. The additional high findings sit in the ESLint, minimatch, and brace-expansion toolchain rather than the deployed app. Current fixes require major-version changes. Do not run `npm audit fix --force`.
+- Third-party processing and retention are governed by the current OpenRouter and selected model-provider policies, not by this repository.
 
-| Table | Anon access | Authenticated access | Service-role access |
-|---|---|---|---|
-| `scenarios` | SELECT via `public_read_scenarios` policy | Same | Full (bypass) |
-| `sessions` | None (RLS on, no policies) | None | Full (bypass) |
-| `messages` | None (RLS on, no policies) | None | Full (bypass) |
+## Supabase
 
-If you find a query path that reads `sessions` or `messages` rows through an anon/publishable-key client, that's an RLS bypass and qualifies as a vulnerability.
+The optional database path uses row-level security:
 
-The applied policy SQL lives at [`supabase/migrations/20260523125434_enable_rls_with_public_scenarios.sql`](./supabase/migrations/20260523125434_enable_rls_with_public_scenarios.sql).
+| Table | Public read | Public write |
+|---|---:|---:|
+| `scenarios` | Yes | No |
+| `sessions` | No | No |
+| `messages` | No | No |
 
-### 3. Input validation at the chat boundary
-
-`app/api/chat/route.ts:parseChatRequest` validates every inbound message:
-- `scenarioId` matches `/^[a-zA-Z0-9_-]{1,64}$/` (no injection-shaped characters).
-- `messages` is an array of length 1-50.
-- Each `role` is one of `user|assistant|system`.
-- Each `content` is a string; user messages are capped at 500 chars.
-
-If you find a way to send a message that bypasses these checks and reaches the model (e.g., an injection that survives the cast, an unbounded payload that times out the function, a role smuggle), please report.
-
-### 4. Out of scope
-
-- The `NEXT_PUBLIC_*` keys appearing in the client bundle (intentional).
-- Browser-side rate-limiting (we rate-limit at the API layer per-IP).
-- Markdown XSS via assistant responses: react-markdown sanitizes by default and we allow only safe URL schemes (`http`, `https`, `mailto`) per the `lib/markdownSafeUrl.ts` check.
-- DoS via legitimate traffic patterns (mitigated by Vercel + the 20 req/min per-client rate-limit).
-
-## Known accepted risks
-
-- **No user auth.** This is a training app for students; sessions are anonymized via a generated `clientId` for rate-limiting only. If session data starts containing personal info, the threat model expands and RLS policies will need a `user_id` column + auth.uid() policies.
-- **GraphQL discoverability advisory.** Supabase auto-exposes tables in its GraphQL schema even with RLS enabled. We use REST not GraphQL; an attacker can see *that* tables exist but cannot read row contents thanks to RLS. To silence the advisory, `REVOKE SELECT ON public.* FROM anon, authenticated` would work but isn't a security gain over RLS alone.
-
-## Supported versions
-
-Only the latest release on `main` receives security updates. Older versions are not patched.
-
-| Version | Status |
-|---|---|
-| 1.5.x | Supported |
-| < 1.5 | Unsupported (chat-route fallback bug present — upgrade) |
-
-See [CHANGELOG.md](./CHANGELOG.md) for what changed.
+The applied migration is [`supabase/migrations/20260523125434_enable_rls_with_public_scenarios.sql`](supabase/migrations/20260523125434_enable_rls_with_public_scenarios.sql).

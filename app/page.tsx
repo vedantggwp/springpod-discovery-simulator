@@ -101,9 +101,9 @@ export default function Home() {
           <p className="font-body text-red-400 text-base mb-4">{error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="font-heading text-sm text-springpod-green border-2 border-springpod-green shadow-green-glow px-4 py-2 hover:bg-springpod-green hover:text-black transition-colors"
+            className="font-heading text-sm text-case-amber border-2 border-case-amber px-4 py-2 hover:bg-case-amber hover:text-black transition-colors"
           >
-            RETRY
+            Retry
           </button>
         </div>
       </div>
@@ -160,22 +160,22 @@ export default function Home() {
               const resumeScenario = scenarios.find((s) => s.id === pendingResumeSession.scenarioId);
               if (!resumeScenario) return null;
               return (
-                <div className="flex-shrink-0 px-4 py-3 bg-springpod-green/10 border-b border-springpod-green/30 flex flex-wrap items-center justify-center gap-3">
+                <div className="flex-shrink-0 px-4 py-3 bg-case-amber/10 border-b border-case-amber/30 flex flex-wrap items-center justify-center gap-3">
                   <span className="font-body text-sm text-gray-300">
-                    You have an in-progress chat with <strong className="text-springpod-green">{resumeScenario.company_name}</strong>. Resume?
+                    You have an in-progress chat with <strong className="text-case-amber">{resumeScenario.company_name}</strong>. Resume?
                   </span>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={handleResumeSession}
-                      className="font-heading text-xs uppercase tracking-widest text-springpod-green border-2 border-springpod-green px-3 py-1.5 hover:bg-springpod-green hover:text-black transition-colors focus-visible:ring-2 focus-visible:ring-springpod-green"
+                      className="font-heading text-xs uppercase tracking-widest text-case-amber border-2 border-case-amber px-3 py-1.5 hover:bg-case-amber hover:text-black transition-colors focus-visible:ring-2 focus-visible:ring-case-amber"
                     >
                       Resume
                     </button>
                     <button
                       type="button"
                       onClick={handleDismissResume}
-                      className="font-body text-sm text-gray-400 hover:text-gray-200 underline focus-visible:ring-2 focus-visible:ring-springpod-green"
+                      className="font-body text-sm text-gray-400 hover:text-gray-200 underline focus-visible:ring-2 focus-visible:ring-case-amber"
                     >
                       Dismiss
                     </button>

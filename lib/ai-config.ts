@@ -1,23 +1,20 @@
 /**
- * AI Configuration for Springpod Discovery Simulator v1.2.0
- * 
- * Uses Claude 3 Haiku as primary (cost-effective for roleplay)
- * Falls back to Claude 3.5 Sonnet if Haiku fails
+ * AI configuration for the interview roleplay.
+ *
+ * OpenRouter's family aliases keep the demo on a supported model without
+ * hard-coding a retired snapshot.
  */
 
 export const AI_CONFIG = {
-  // Primary model (cost-effective for character roleplay)
   primary: {
-    model: "anthropic/claude-3-haiku",
+    model: "~anthropic/claude-haiku-latest",
     maxTokens: 1000,
   },
-  
-  // Fallback if primary fails
+
   fallback: {
-    model: "anthropic/claude-3.5-sonnet",
+    model: "~anthropic/claude-sonnet-latest",
     maxTokens: 1000,
   },
-  
-  // Artificial thinking delay for realism (ms)
+
   thinkingDelayMs: 800,
 };

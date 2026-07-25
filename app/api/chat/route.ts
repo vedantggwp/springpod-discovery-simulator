@@ -10,21 +10,11 @@ import { scenarios, type ScenarioId } from "@/lib/scenarios";
 // CRITICAL: Prevent Vercel serverless timeout (default 10-15s)
 export const maxDuration = 30;
 
-const apiKey = process.env.OPENROUTER_API_KEY;
-if (!apiKey) {
-  console.error("AI provider not configured");
-}
-
-const openrouter = createOpenAI({
-  baseURL: "https://openrouter.ai/api/v1",
-  apiKey: apiKey ?? "",
-});
-
 /** Allow only safe scenario IDs (alphanumeric, hyphen, underscore; 1–64 chars). */
 const SCENARIO_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 
-/** Roles the AI SDK CoreMessage accepts that we want to forward to the model. */
-const VALID_ROLES = new Set<CoreMessage["role"]>(["user", "assistant", "system"]);
+/** Client transcripts may contain dialogue only; callers cannot add system instructions. */
+const VALID_ROLES = new Set<CoreMessage["role"]>(["user", "assistant"]);
 
 /**
  * Parse + validate the raw POST body into a typed shape, OR a 4xx Response.
@@ -36,7 +26,7 @@ const VALID_ROLES = new Set<CoreMessage["role"]>(["user", "assistant", "system"]
  */
 type ParsedChatRequest = { scenarioId: string; messages: CoreMessage[] };
 
-function parseChatRequest(body: unknown): ParsedChatRequest | Response {
+export function parseChatRequest(body: unknown): ParsedChatRequest | Response {
   if (!body || typeof body !== "object") {
     return jsonError("INVALID_REQUEST", "Invalid request body", 400);
   }
@@ -56,7 +46,9 @@ function parseChatRequest(body: unknown): ParsedChatRequest | Response {
     return jsonError("INVALID_REQUEST", "Too many messages", 400);
   }
 
-  const maxLen = CHAT_LIMITS.MAX_MESSAGE_LENGTH;
+  const maxUserLength = CHAT_LIMITS.MAX_MESSAGE_LENGTH;
+  const maxAssistantLength = CHAT_LIMITS.MAX_ASSISTANT_MESSAGE_LENGTH;
+  let totalContentLength = 0;
   const parsed: CoreMessage[] = [];
   for (const msg of messages) {
     if (!msg || typeof msg !== "object") {
@@ -69,8 +61,19 @@ function parseChatRequest(body: unknown): ParsedChatRequest | Response {
     if (typeof m.content !== "string") {
       return jsonError("INVALID_REQUEST", "Invalid message content", 400);
     }
-    if (m.role === "user" && m.content.length > maxLen) {
-      return jsonError("MESSAGE_TOO_LONG", `Message too long (max ${maxLen} characters)`, 400);
+    if (m.role === "user" && m.content.length > maxUserLength) {
+      return jsonError(
+        "MESSAGE_TOO_LONG",
+        `Message too long (max ${maxUserLength} characters)`,
+        400
+      );
+    }
+    if (m.role === "assistant" && m.content.length > maxAssistantLength) {
+      return jsonError("INVALID_REQUEST", "Assistant message too long", 400);
+    }
+    totalContentLength += m.content.length;
+    if (totalContentLength > CHAT_LIMITS.MAX_REQUEST_CONTENT_LENGTH) {
+      return jsonError("INVALID_REQUEST", "Conversation too long", 400);
     }
     parsed.push({ role: m.role as CoreMessage["role"], content: m.content } as CoreMessage);
   }
@@ -137,9 +140,14 @@ export async function POST(req: Request) {
       return jsonError("INVALID_REQUEST", "Unsupported Media Type", 415);
     }
 
+    const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) {
       return jsonError("NOT_CONFIGURED", "AI service not configured", 503);
     }
+    const openrouter = createOpenAI({
+      baseURL: "https://openrouter.ai/api/v1",
+      apiKey,
+    });
 
     // Rate limit by client identifier (Upstash when env set, else in-memory)
     const clientId = getClientIdentifier(req);
