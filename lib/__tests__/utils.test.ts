@@ -1,41 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { safeImageUrl, safeMarkdownLink } from "../utils";
-
-describe("safeImageUrl", () => {
-  it("returns null for null", () => {
-    expect(safeImageUrl(null)).toBe(null);
-  });
-
-  it("returns null for undefined", () => {
-    expect(safeImageUrl(undefined)).toBe(null);
-  });
-
-  it("returns null for empty string", () => {
-    expect(safeImageUrl("")).toBe(null);
-    expect(safeImageUrl("   ")).toBe(null);
-  });
-
-  it("returns trimmed URL for https", () => {
-    expect(safeImageUrl("https://example.com/img.png")).toBe("https://example.com/img.png");
-    expect(safeImageUrl("  https://example.com/img.png  ")).toBe("https://example.com/img.png");
-  });
-
-  it("returns trimmed URL for http", () => {
-    expect(safeImageUrl("http://example.com/img.png")).toBe("http://example.com/img.png");
-  });
-
-  it("returns null for javascript: URL", () => {
-    expect(safeImageUrl("javascript:alert(1)")).toBe(null);
-  });
-
-  it("returns null for data: URL", () => {
-    expect(safeImageUrl("data:text/html,<script>alert(1)</script>")).toBe(null);
-  });
-
-  it("returns null for invalid URL", () => {
-    expect(safeImageUrl("not-a-url")).toBe(null);
-  });
-});
+import { safeMarkdownLink } from "../utils";
 
 describe("safeMarkdownLink", () => {
   it("returns # for null", () => {

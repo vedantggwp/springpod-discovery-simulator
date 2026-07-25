@@ -10,12 +10,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Reliability Workbench** – New `/workbench` route for deterministic hidden-state simulated-agent checks. Users can inspect scenario contracts, paste prompt/response text, run leakage/style/discovery-evidence checks, view a readiness report, and copy a Markdown summary.
-- **Eval-facing contracts and guards** – Added scenario contracts, response guards, prompt-risk scoring, discovery-evidence scoring, and a report builder.
-- **Public-readiness docs** – Added `docs/EVALS.md` and `docs/PUBLIC-READINESS.md` with limitations, privacy defaults, and verification guidance.
 
-### Technical
-- Added unit/component coverage for scenario contracts, response guards, eval scorers, workbench report generation, and the public workbench UI.
+- Added the browser-only Reliability Workbench at `/workbench` with explicit scenario contracts, response guards, prompt checks, discovery-evidence checks, and focused test coverage.
+
+### Changed
+
+- Rebuilt the lobby, brief, interview, and workbench around a responsive casebook for discovery practice.
+- Rewrote the README, security policy, environment example, runbook, manifest, eval notes, and deployment guide around the working product and its limits.
+- Updated Next.js, Vitest, PostCSS, and ESLint configuration within their existing architecture; documented Node 20.9+.
+- Switched the OpenRouter configuration to current Haiku and Sonnet aliases.
+
+### Removed
+
+- Removed decorative remote avatars, fake latency/encryption/model telemetry, the release banner, and unused display helpers.
+- Removed tracked generated `.planning` files containing local/internal operating residue; `.planning/` is now ignored.
+- Removed stale plans, archived implementation notes, prompt-analysis diaries, and superseded launch documents from the current tree.
+
+### Security
+
+- Updated Next.js and its matching lint configuration to 16.2.11, clearing the direct framework advisories found during review. The remaining audit findings come from the legacy AI SDK and PostCSS/Sharp versions bundled by Next; they are recorded in `SECURITY.md`.
+- Documented that workbench checks stay in the browser and that interview messages are sent to OpenRouter.
 
 ---
 
@@ -69,12 +83,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UI rebrand: Space-Grade Mission Control** – Replaced cyber-noir/retro theme with a Space-Grade Mission Control aesthetic:
   - **Background:** Deep space gradient (#020617 → #000000), html background #000 (no white on scroll). SpaceBackground: parallax starfield (ratios 0.2 / 0.5 / 0.8), nebula blob (cyan/5) with high-delay mouse follow; reduced motion = single star layer. CRT scanlines removed.
   - **Glassmorphism:** Shared `.glass-card`; Lobby cards use `backdrop-blur-xl bg-slate-900/40`, 10px L-shaped corner brackets (springpod-green, glow on hover). Applied to Lobby, ClientBrief, ChatRoom, DetailsTracker, HintPanel, WhatsNewBanner, ErrorBoundary.
-  - **Typography:** Geist Mono (headers/labels, uppercase tracking-widest) and Geist Sans (body, font-medium) via `geist` package. Green text-shadow on primary green. Proportional type scale (Display 2xl, H1 xl, H2 lg, Body base, Caption sm, Overline xs) per [typography audit](docs/plans/2026-02-02-typography-audit.md).
+  - **Typography:** Geist Mono (headers/labels, uppercase tracking-widest) and Geist Sans (body, font-medium) via `geist` package. Green text-shadow on primary green. Proportional type scale (Display 2xl, H1 xl, H2 lg, Body base, Caption sm, Overline xs) followed the then-current typography audit.
   - **Transitions:** Hyperdrive zoom; card spring hover (Framer); VIEW BRIEF LED flicker animation.
   - **Rocket-inspired:** Start Meeting exhaust glow; orbital dots on avatars; Mission Clock [QUERIES 00/15]; DetailsTracker fuel-gauge shimmer; Lobby difficulty dots as glowing green LEDs.
   - **Palette:** stellar-cyan; neon shadow neon-green for hover/focus.
-- **UI polish ([docs/UI-Suggestions.md](docs/UI-Suggestions.md)):** Skip link, aria-live for loading; orientation bullets (green disc markers); footer/WhatsNewBanner contrast; VIEW BRIEF rest-state fill; skeleton loaders; empty state copy; brief modal Escape + focus return; Neural Link pulse; friendly error copy; SpaceBackground reduced-motion.
-- **Prompt infrastructure (diagnosis follow-up)** – Per [docs/plans/2026-02-02-prompt-infrastructure-diagnosis.md](docs/plans/2026-02-02-prompt-infrastructure-diagnosis.md):
+- **UI polish:** Skip link, aria-live for loading; orientation bullets (green disc markers); footer/WhatsNewBanner contrast; VIEW BRIEF rest-state fill; skeleton loaders; empty state copy; brief modal Escape + focus return; Neural Link pulse; friendly error copy; SpaceBackground reduced-motion.
+- **Prompt infrastructure (diagnosis follow-up):**
   - **Critical block first:** `CRITICAL_SYSTEM_PREFIX` is now prepended *before* the scenario prompt so the model sees role and constraints first. API builds `fullSystemPrompt = CRITICAL_SYSTEM_PREFIX + scenario + SYSTEM_PROMPT_RULES`.
   - **Consultant conduct:** When the consultant is rude, unprofessional, off-topic, or uses improper language, the AI client is instructed to respond as a real client would—brief, professional pushback or redirect; stay in character; don’t escalate. Added in both CRITICAL_SYSTEM_PREFIX and SYSTEM_PROMPT_RULES (CONSULTANT CONDUCT section).
   - **Explicit role framing:** “You are the client. The other party is the consultant.” in CRITICAL_SYSTEM_PREFIX and CONTEXT.
@@ -87,9 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **SpaceBackground** (`components/SpaceBackground.tsx`) – Mouse-follow nebula + parallax starfield; reduced motion support.
 - **CRITICAL_SYSTEM_PREFIX**, **END_MEETING_REGEX**, **getDisplayContentIfEndMeeting** (`lib/constants.ts`); constants tests.
-- **Typography audit** – [docs/plans/2026-02-02-typography-audit.md](docs/plans/2026-02-02-typography-audit.md) (scale, hierarchy, checklist).
+- **Typography audit** – Documented the scale, hierarchy, and checklist used for the release.
 
-For **planned** work, see [docs/UNIFIED-IMPLEMENTATION-PLAN.md](docs/UNIFIED-IMPLEMENTATION-PLAN.md) and [docs/FEATURE-MAP.md](docs/FEATURE-MAP.md).
+The planning notes cited by this historical release entry have since been retired.
 
 ---
 
@@ -101,14 +115,14 @@ For **planned** work, see [docs/UNIFIED-IMPLEMENTATION-PLAN.md](docs/UNIFIED-IMP
   - **Previous (broken):** API rejected the request if *any* message in the history (including long AI replies) exceeded 500 characters. After the client sent one long response, the next user question failed with "Message too long" because the *entire* payload was validated.
   - **Intended experience:** Each *user* message (the question you type) is capped at 500 characters to keep questions focused. *Assistant* messages (AI/client responses) may be any length. You can always send a follow-up question up to 500 chars.
   - **Change:** API now enforces `MAX_MESSAGE_LENGTH` only for messages with `role === 'user'`. Assistant and system messages are not length-limited. Client input already limited the current message only; no client change needed.
-  - Design note: [docs/plans/2026-02-02-chat-message-length.md](docs/plans/2026-02-02-chat-message-length.md)
+  - The release included a design note for the per-message limit.
 
 ### Changed
 - **AI client system prompts** – Shared rules appended to every scenario prompt (API):
   - **Concise responses:** Keep answers to 2–4 sentences normally; only give longer answers when the consultant asks a specific, detailed question. Do not fill the page.
   - **Dialogue only:** Never describe actions, expressions, or body language (no *sighs*, *shakes head*, *nods*, *pauses*, *shrugs*, etc.). Speak only as the character in direct dialogue; no stage directions.
   - Implemented via `lib/constants.ts` `SYSTEM_PROMPT_RULES`; API appends to DB or fallback prompt before calling the model.
-- **Prompt engineering improvements** (per [docs/plans/2026-02-02-prompt-engineering-analysis.md](docs/plans/2026-02-02-prompt-engineering-analysis.md)):
+- **Prompt engineering improvements:**
   - **SYSTEM_PROMPT_RULES:** Added CONTEXT (discovery interview, reveal when they ask the right questions); OUTPUT FORMAT (reply = only character’s spoken words, no prefix or narration); DO NOT (no bullet points/markdown, no fourth wall); defined “longer” (max 1–2 short paragraphs, never wall of text); short sentences preferred; “show emotion through words and tone only.”
   - **Fallback prompts (lib/scenarios.ts):** Kindrell aligned with seed structure and “words and tone” wording; Panther and IDM expanded from one-liners to full BACKGROUND / CHALLENGE / PERSONALITY / GUIDELINES so behavior matches seed when DB is unavailable.
   - **Seed (scripts/seed-scenarios.mjs):** Kindrell “Show frustration naturally” → “Show frustration through your words and tone, not through describing actions or expressions”; Marco and Emma personality lines updated to “show it through your words and tone, not by describing actions.”
@@ -129,7 +143,7 @@ For **planned** work, see [docs/UNIFIED-IMPLEMENTATION-PLAN.md](docs/UNIFIED-IMP
   - `components/WhatsNewBanner.test.tsx` – render and accessibility (5 tests)
   - **Scripts:** `npm run test` (single run), `npm run test:watch` (watch)
 - **Chat history planning** – Structured recording of conversations
-  - [docs/plans/2026-02-02-chat-history.md](docs/plans/2026-02-02-chat-history.md) – design note (structure, when to write, hybrid approach)
+  - Added a design note covering structure, write timing, and the hybrid approach.
   - UNIFIED-IMPLEMENTATION-PLAN Batch D – create/update session, append messages to DB, optional “My history” list
   - Future: persist to Supabase `sessions` + `messages` (schema exists); optional “My history” when auth or device id exists
 
@@ -139,8 +153,8 @@ For **planned** work, see [docs/UNIFIED-IMPLEMENTATION-PLAN.md](docs/UNIFIED-IMP
 - **Lobby** – Uses `WhatsNewBanner` instead of `LedBanner`; orientation block and footer with Beta; `LedBanner` retained for reuse
 
 ### Technical
-- New: `components/WhatsNewBanner.tsx`, `lib/constants.ts` APP_RELEASE, `vitest.config.ts`, `vitest.setup.ts`, `lib/__tests__/*.test.ts`, `components/WhatsNewBanner.test.tsx`, `docs/plans/2026-02-02-chat-history.md`
-- Modified: `components/Lobby.tsx`, `lib/constants.ts`, `docs/FEATURE-MAP.md`, `docs/UNIFIED-IMPLEMENTATION-PLAN.md`, `package.json` (test scripts, devDependencies)
+- New: `components/WhatsNewBanner.tsx`, `lib/constants.ts` APP_RELEASE, `vitest.config.ts`, `vitest.setup.ts`, `lib/__tests__/*.test.ts`, `components/WhatsNewBanner.test.tsx`, and a chat-history design note.
+- Modified: `components/Lobby.tsx`, `lib/constants.ts`, the then-current feature and implementation plans, and `package.json` (test scripts, devDependencies).
 - DevDependencies: vitest, @vitejs/plugin-react, jsdom, @testing-library/react, @testing-library/jest-dom, @testing-library/dom, vite-tsconfig-paths
 
 ---
@@ -156,7 +170,7 @@ For **planned** work, see [docs/UNIFIED-IMPLEMENTATION-PLAN.md](docs/UNIFIED-IMP
 
 ### Changed
 - **README** - Updated flow (Lobby → Brief → Chat), project structure, env vars table, features, and tech stack to match v1.2
-- **docs/PLAN.md** - Corrected `ScenarioId` example from `'kyndryl' | 'jlr' | 'kq'` to `'kindrell' | 'panther' | 'idm'`
+- **Planning note** - Corrected `ScenarioId` example from `'kyndryl' | 'jlr' | 'kq'` to `'kindrell' | 'panther' | 'idm'`
 - **API route** - When Supabase is unavailable, use hardcoded scenarios for valid scenario IDs; return 400 for invalid scenario
 - **fetchAllScenarios** - Fallback to hardcoded scenarios when Supabase is not configured (e.g. local dev without DB)
 - **eslint-config-next** - Bumped to `^16.1.6` to align with Next 16
@@ -191,7 +205,7 @@ For **planned** work, see [docs/UNIFIED-IMPLEMENTATION-PLAN.md](docs/UNIFIED-IMP
 ### Technical
 - New: `lib/constants.ts` (CHAT_LIMITS), `lib/rate-limit.ts` (in-memory limiter).
 - Updated: `lib/utils.ts` (safeImageUrl, safeMarkdownLink), `app/api/chat/route.ts`, `components/ChatRoom.tsx`, `components/ClientBrief.tsx`, `next.config.ts`, `.env.example`, `scripts/schema.sql`.
-- Docs: UNIFIED-IMPLEMENTATION-PLAN.md; PLAN.md, RECOMMENDATIONS-PLAN.md, V1.2-IMPLEMENTATION-PLAN.md moved to docs/archive/.
+- Docs: Updated the unified implementation plan and archived the superseded planning notes.
 
 ---
 

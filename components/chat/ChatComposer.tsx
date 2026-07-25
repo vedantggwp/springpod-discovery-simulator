@@ -51,8 +51,8 @@ export function ChatComposer({
               }}
               className={cn(
                 "font-body text-sm px-3 py-1.5 rounded-none",
-                "border border-springpod-green/50 text-gray-400 hover:text-springpod-green hover:border-springpod-green",
-                "transition-colors focus-visible:ring-2 focus-visible:ring-springpod-green"
+                "border border-case-amber/50 text-gray-400 hover:text-case-amber hover:border-case-amber",
+                "transition-colors focus-visible:ring-2 focus-visible:ring-case-amber"
               )}
             >
               {prompt}
@@ -63,7 +63,7 @@ export function ChatComposer({
 
       <div className="flex items-center gap-2">
         <span
-          className="font-body text-springpod-green text-xl shrink-0"
+          className="font-body text-case-amber text-xl shrink-0"
           aria-hidden="true"
         >
           &gt;
@@ -90,11 +90,11 @@ export function ChatComposer({
           disabled={isDisabled || !input.trim()}
           aria-label="Send message"
           className={cn(
-            "font-heading text-sm text-springpod-green shrink-0",
-            "px-3 py-1 border border-springpod-green shadow-green-glow",
-            "hover:bg-springpod-green hover:text-black transition-colors",
+            "font-heading text-sm text-case-amber shrink-0",
+            "px-3 py-1 border border-case-amber",
+            "hover:bg-case-amber hover:text-black transition-colors",
             "disabled:opacity-50 disabled:cursor-not-allowed",
-            "focus-visible:ring-2 focus-visible:ring-springpod-green"
+            "focus-visible:ring-2 focus-visible:ring-case-amber"
           )}
         >
           SEND

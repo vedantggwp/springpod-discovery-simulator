@@ -5,6 +5,10 @@
 export const CHAT_LIMITS = {
   /** Max characters per *user* message (the question you type). Assistant messages may exceed this. */
   MAX_MESSAGE_LENGTH: 500,
+  /** Max characters in one assistant reply sent back as conversation history. */
+  MAX_ASSISTANT_MESSAGE_LENGTH: 8_000,
+  /** Max aggregate transcript characters accepted in one API request. */
+  MAX_REQUEST_CONTENT_LENGTH: 75_000,
   /** Max number of messages per API request (conversation window) */
   MAX_MESSAGES_PER_REQUEST: 50,
 } as const;
@@ -78,10 +82,3 @@ export function getDisplayContentIfEndMeeting(content: string): {
   const finalMessage = match[1].trim();
   return { displayContent: finalMessage, meetingEnded: true, finalMessage };
 }
-
-/** App version and release info for banner and footer. Update when releasing. */
-export const APP_RELEASE = {
-  VERSION: "1.5.0",
-  LAST_UPDATED: "23 May 2026",
-  WHATS_NEW_SUMMARY: "Security: Row Level Security on all tables. Resilience: chat survives Supabase outages via hardcoded fallback. Structure: ChatRoom decomposed (672→181 LOC), structured JSON error codes, single canonical scenarios source.",
-} as const;

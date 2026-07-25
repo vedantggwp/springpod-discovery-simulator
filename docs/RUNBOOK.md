@@ -1,176 +1,89 @@
 # Runbook
 
-Operational playbook for the Springpod Discovery Simulator. Read this if production is misbehaving, you're on call, or you're about to touch infrastructure.
+This is the minimum operating guide for a local or private deployment. It deliberately contains no account names, project identifiers, credentials, or deployment URLs.
 
-For *what changed when*, see [CHANGELOG.md](../CHANGELOG.md). For *how the system is structured*, see [.planning/codebase/ARCHITECTURE.md](../.planning/codebase/ARCHITECTURE.md). For *how to ship*, see [docs/VERSIONING.md](./VERSIONING.md).
+## Local health check
 
----
+~~~bash
+npm ci
+cp .env.example .env.local
+npm run dev
+~~~
 
-## Surfaces and where they live
+Expected behaviour:
 
-| Surface | URL / path | Owner |
-|---|---|---|
-| Production app | https://springpod-discovery-simulator.vercel.app | Vercel project `veds-projects-07fd05d7/springpod-discovery-simulator` |
-| Supabase project | `pizpevfpjaollvwgapzp` (region `eu-west-2`) | Supabase Dashboard |
-| Source | https://github.com/vedantggwp/springpod-discovery-simulator | GitHub |
-| AI provider | OpenRouter (Claude Haiku primary, Sonnet fallback) | https://openrouter.ai |
-| Optional rate-limit backend | Upstash Redis (in-memory fallback when env unset) | https://upstash.com |
+1. `http://localhost:3000` shows three fictional cases.
+2. Each case opens an incomplete client brief.
+3. Starting an interview shows the fictional client's opening message.
+4. Without `OPENROUTER_API_KEY`, a submitted question returns a handled `NOT_CONFIGURED` error.
+5. With a valid key, the client reply streams into the transcript.
+6. `http://localhost:3000/workbench` runs its built-in leak example without an API key.
 
----
+## Quality gate
 
-## Quick triage: chat is broken
+~~~bash
+npm test
+npm run lint
+npm run build
+~~~
 
-Symptom: `POST /api/chat` returns non-2xx, or the UI shows "Invalid scenario" / "AI service unavailable".
+Run all three before a release or dependency update. Do not use `npm audit fix --force`; the current AI SDK needs a reviewed major migration.
 
-Decision tree:
+## Environment contract
 
-1. **Run the smoke test.** `curl -X POST https://springpod-discovery-simulator.vercel.app/api/chat -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hi"}],"scenarioId":"kindrell"}' -i`
+| Variable | Required | Scope |
+|---|---:|---|
+| `OPENROUTER_API_KEY` | For live replies | Server |
+| `NEXT_PUBLIC_ENABLE_REMOTE_SCENARIOS` | No | Browser |
+| `NEXT_PUBLIC_SUPABASE_URL` | No | Browser and server |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | No | Browser and server |
+| `SUPABASE_SECRET_KEY` | Only for maintenance scripts | Server |
+| `UPSTASH_REDIS_REST_URL` | No | Server |
+| `UPSTASH_REDIS_REST_TOKEN` | No | Server |
 
-2. Read the response **HTTP code + `code` field** (since v1.5.0 we emit structured JSON):
+The lobby and briefs use bundled scenario data by default. Set `NEXT_PUBLIC_ENABLE_REMOTE_SCENARIOS=true` with both public Supabase values to refresh them from the database. The chat route falls back to the bundled scenario prompt if Supabase is unavailable.
 
-| `code` | Status | Most likely cause | Fix |
-|---|---|---|---|
-| `INVALID_REQUEST` | 400 | Bad request body shape | Check the client is sending `{scenarioId, messages}` with valid roles |
-| `MESSAGE_TOO_LONG` | 400 | User message > 500 chars | Client should truncate |
-| `SCENARIO_NOT_FOUND` | 400 | Scenario ID missing from BOTH DB and hardcoded fallback | Verify the ID; it must be in `lib/scenarios-data.json` |
-| `RATE_LIMITED` | 429 | Hit the 20 req/min limit | Wait, or check rate-limit MD |
-| `NOT_CONFIGURED` | 503 | `OPENROUTER_API_KEY` missing in env | Verify Vercel env vars (`vercel env ls production`) |
-| `AI_UNAVAILABLE` | 503 | Both primary AND fallback OpenRouter calls failed | Check OpenRouter status; check the OPENROUTER_API_KEY is valid |
+## Failure modes
 
-3. **If `SCENARIO_NOT_FOUND` for a known-valid scenario** (e.g. `kindrell`), the DB row is missing AND the hardcoded fallback also missed. This means:
-   - Either `lib/scenarios-data.json` is broken in the deployed bundle (very unlikely — Vercel build would have failed)
-   - Or the regex check or new ID got past the validator
+### Lobby cannot load
 
-4. **If chat *was* working and just stopped**, suspect:
-   - **Supabase paused** (most common — see [Supabase recovery](#supabase-pause-recovery) below). NOTE: as of v1.5.0 the chat route falls back to hardcoded scenarios on any Supabase error, so chat *should* keep working through a pause. If it doesn't, the deployed version is pre-v1.5.0 or the fallback logic regressed.
-   - **OpenRouter outage** → 503 `AI_UNAVAILABLE`. Check OpenRouter status page.
-   - **Rate-limit storm** → 429 `RATE_LIMITED`. Check Upstash dashboard if Redis is configured.
+- Check the browser console for a local render error.
+- Confirm `lib/scenarios-data.json` is valid JSON.
+- Remove partial Supabase public configuration: set both public values or neither.
+- Restart the development server after changing environment values.
 
----
+### Chat returns 503
 
-## Supabase pause recovery
+- `NOT_CONFIGURED`: add `OPENROUTER_API_KEY` and restart.
+- `AI_UNAVAILABLE`: check the OpenRouter account, selected model aliases, and provider status.
+- Do not log the key or full transcript while debugging.
 
-Supabase pauses free-tier projects after ~7 days of inactivity. The project metadata survives; the database goes offline; DNS for `<ref>.supabase.co` stops resolving.
+### Chat returns 429
 
-**Detect:**
-- `dig +short pizpevfpjaollvwgapzp.supabase.co` returns empty
-- Lobby reads still succeed (Vercel keeps cached SSR) but anything that needs `createServerClient()` will eventually fail
-- Supabase Dashboard shows project status = "Paused" / `INACTIVE`
+The route allows 20 requests per minute for the derived client identifier. Wait for the `Retry-After` interval. For multi-instance hosting, configure both Upstash values; otherwise each instance keeps its own counter.
 
-**Recover** (operator with Supabase access):
+### Supabase is unavailable
 
-Option A — via the Supabase MCP (Claude Code with `mcp__supabase__*` tools loaded):
-```
-mcp__supabase__restore_project(project_id="pizpevfpjaollvwgapzp")
-# wait 1-3 minutes
-mcp__supabase__get_project(id="pizpevfpjaollvwgapzp")  # expect status: "ACTIVE_HEALTHY"
-```
+No action is needed for the default fictional cases: the app falls back to the bundled JSON. If database-managed scenario updates are required, use the provider dashboard to restore the project, then confirm that only the `scenarios` table is publicly readable under RLS.
 
-Option B — via Supabase Dashboard:
-1. Go to https://supabase.com/dashboard/project/pizpevfpjaollvwgapzp
-2. Click "Restore project" on the paused-project banner
-3. Wait for the email confirmation (or just refresh the dashboard until status flips to "Active")
+## Database maintenance
 
-**Verify the recovery:**
-```bash
-# REST endpoint should respond (401 = healthy auth gate; the gateway is reachable)
-curl -sSI https://pizpevfpjaollvwgapzp.supabase.co/rest/v1/ -H 'apikey: dummy' | head -3
+The repository includes an idempotent scenario seed and an RLS migration. These commands mutate the configured database, so confirm the target project before running them.
 
-# Chat end-to-end (must return HTTP 200 streaming response)
-curl -X POST https://springpod-discovery-simulator.vercel.app/api/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"user","content":"hi"}],"scenarioId":"kindrell"}' -i | head -5
-```
+~~~bash
+node scripts/seed-scenarios.mjs
+node scripts/migrate.mjs
+~~~
 
-**Time limit:** Supabase preserves paused projects for ~90 days. Past that the project is permanently deleted and you'd restore from the most recent backup (see [Supabase backup docs](https://supabase.com/docs/guides/platform/backups)).
+Keep real project references and credentials out of tracked files, shell history, screenshots, and support messages.
 
-**Long-term hardening:** Already in place since v1.5.0 — `app/api/chat/route.ts:resolveSystemPrompt` falls back to `lib/scenarios-data.json` on any Supabase error, so chat degrades gracefully during a pause. The lobby's `fetchAllScenarios()` also has a hardcoded fallback. If you ever need the DB *only* (e.g., for live-editing scenarios without redeploy), you'll feel a pause; otherwise the user-visible impact is zero.
+## Incident handling
 
----
+1. Stop the affected deployment if active exposure is plausible.
+2. Revoke or rotate the credential at its provider.
+3. Remove the value from the current tree.
+4. Inspect Git history and remote caches.
+5. Rewrite published history only after explicit approval and coordination with every clone owner.
+6. Validate a fresh clone with a secret scanner before restoring service.
 
-## Applying a Supabase migration
-
-Migrations live in `supabase/migrations/<YYYYMMDDhhmmss>_<name>.sql` (Supabase convention).
-
-**Option A — via the Supabase MCP (preferred for Claude Code sessions):**
-```
-mcp__supabase__apply_migration(
-  project_id="pizpevfpjaollvwgapzp",
-  name="<descriptive_name>",
-  query="<full SQL>"
-)
-mcp__supabase__get_advisors(project_id="pizpevfpjaollvwgapzp", type="security")
-# verify the advisory you intended to clear is gone
-```
-
-**Option B — via Supabase Dashboard SQL editor:**
-1. Open https://supabase.com/dashboard/project/pizpevfpjaollvwgapzp/sql
-2. Paste the SQL from the migration file
-3. Run
-4. Check Database → Advisors for any new warnings
-
-**Option C — via `scripts/migrate.mjs`** (standalone runner using the `pg` module): only useful for the initial schema; doesn't track per-file migrations.
-
----
-
-## Env var contract
-
-All required in production. Pulled from Vercel project env. **Do not** commit values.
-
-| Var | Where used | Format |
-|---|---|---|
-| `OPENROUTER_API_KEY` | Server (`app/api/chat/route.ts`) | `sk-or-v1-...` |
-| `NEXT_PUBLIC_SUPABASE_URL` | Client + server | `https://<ref>.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Client (`lib/supabase.ts::getSupabase`) | `sb_publishable_...` |
-| `SUPABASE_SECRET_KEY` | Server (`lib/supabase.ts::createServerClient`) | `sb_secret_...` |
-| `UPSTASH_REDIS_REST_URL` (optional) | Server rate-limit | `https://<region>.upstash.io` |
-| `UPSTASH_REDIS_REST_TOKEN` (optional) | Server rate-limit | Bearer token |
-
-When Upstash vars are absent, rate-limiting falls back to in-memory (per Vercel function instance — fine for low traffic, won't work as expected at scale).
-
----
-
-## Deploy procedure
-
-**Auto-deploy:** every merge to `main` triggers a Vercel production deploy. Preview builds also fire on every PR opened against `main`.
-
-**Manual rollback:** Vercel Dashboard → Deployments → click the previous successful production deploy → "Promote to Production". This points the production alias at that older deployment instantly; the rolled-forward deployment stays around so you can promote it again later.
-
-**Hot-fix:** open a branch from `main`, push, open PR; merge into `main` triggers the auto-deploy. Do not push directly to `main` — the PR is the audit trail.
-
----
-
-## Security model summary
-
-See [SECURITY.md](../SECURITY.md) for the full version. Quick recap:
-
-- **Server-side code** uses the `SUPABASE_SECRET_KEY` (service_role) which bypasses RLS. Chat API + any future write paths run as service_role.
-- **Client-side code** uses the `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (anon role) which respects RLS.
-- **RLS enabled on all three tables** since v1.5.0:
-  - `scenarios` — anon SELECT allowed via `public_read_scenarios` policy (lobby/brief read continues working)
-  - `sessions` — no anon policies; service_role only
-  - `messages` — no anon policies; service_role only
-- **The publishable key in the client bundle is intentionally public** — that's the design of Supabase's anon role. RLS is what makes leakage non-catastrophic.
-
----
-
-## Common operations
-
-| I want to… | Run |
-|---|---|
-| See recent production deploys | `gh api repos/vedantggwp/springpod-discovery-simulator/deployments` |
-| List Vercel env vars (names only, no values) | `vercel env ls production` |
-| Trigger a fresh deploy without code change | Vercel Dashboard → click "Redeploy" on latest |
-| See live Supabase advisories | `mcp__supabase__get_advisors type=security` or Dashboard → Advisors |
-| Re-seed scenarios in DB | `SUPABASE_SECRET_KEY=... NEXT_PUBLIC_SUPABASE_URL=... node scripts/seed-scenarios.mjs` (idempotent bulk upsert) |
-| Query the DB as an anon user (for RLS testing) | MCP `execute_sql` with `SET LOCAL ROLE anon; SELECT ...; RESET ROLE;` |
-
----
-
-## Escalation
-
-- Supabase outage: https://status.supabase.com
-- Vercel outage: https://www.vercel-status.com
-- OpenRouter outage: https://status.openrouter.ai
-
-If the repo's auto-deploy is stuck, check the Vercel Dashboard build logs first — `npm install` failures from upstream dep changes are the usual culprit (see the [npm/TanStack supply-chain freeze](../.planning/REMAINING-WORK-PLAN.md) note for related discipline).
+Report repository vulnerabilities through the private route in [`SECURITY.md`](../SECURITY.md).

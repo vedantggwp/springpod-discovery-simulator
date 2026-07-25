@@ -51,6 +51,7 @@ next-env.d.ts
 # agents (dev files)
 .agents/
 .claude/
+.planning/
 
 # interview prep (local only, do not push)
 interviewpreparation.md

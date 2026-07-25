@@ -63,21 +63,10 @@ When you are ready to tag a new version (e.g. `v1.2.6`):
 
 **When to use:** Before pushing/merging any change that affects version, API, architecture, or project structure; and always when releasing.
 
-- [ ] **README** – Project Structure lists all current components (no missing or obsolete entries).
-- [ ] **FEATURE-MAP** – "Current" version and footer match `lib/constants.ts` `APP_RELEASE.VERSION`.
-- [ ] **FEATURE-MAP** – Appendix B (API reference) matches actual limits and error messages (e.g. message length, status codes).
-- [ ] **FEATURE-MAP** – Architecture diagram and Environment Variables table describe **current** implementation (e.g. in-memory rate limit vs Upstash; only list env vars that are used today).
-- [ ] **UNIFIED-IMPLEMENTATION-PLAN** – "Current state" does not say "to release as vX.Y.Z" for a version already in CHANGELOG; remove or update that wording after release.
+- [ ] **README** – Working flow, architecture, environment variables, and limits match the product.
+- [ ] **MANIFEST** – Key files reflect the current tree.
+- [ ] **EVALS** – Reliability checks and their claim limits match the implementation.
+- [ ] **RUNBOOK** – Local and deployment smoke checks cover every public route.
 - [ ] **CHANGELOG** – Exactly one `## [Unreleased]` section at the top; no duplicate at the bottom.
 
-See also `.cursor/rules/docs-sync.mdc` for the rule that reminds the AI to keep docs in sync.
-
----
-
-## Where roadmap lives
-
-- **What to build next** – [UNIFIED-IMPLEMENTATION-PLAN.md](UNIFIED-IMPLEMENTATION-PLAN.md) (batches, order, verification).
-- **Product spec & API** – [FEATURE-MAP.md](FEATURE-MAP.md).
-- **Design notes** – [docs/plans/](plans/) (e.g. chat history).
-
-Changelog records *released* history; the plan and feature map record *intended* and *current* state.
+The changelog records released history. The README and manifest describe the current product; proposed work should live in an issue or a short, current design note.

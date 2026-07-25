@@ -32,12 +32,12 @@ function severityClass(severity: "pass" | "warn" | "fail"): string {
     case "warn":
       return "border-amber-400/60 bg-amber-950/30 text-amber-100";
     case "pass":
-      return "border-springpod-green/60 bg-green-950/30 text-green-100";
+      return "border-case-teal/60 bg-teal-950/30 text-teal-100";
   }
 }
 
 function scoreClass(score: number): string {
-  if (score >= 80) return "text-springpod-green";
+  if (score >= 80) return "text-case-teal";
   if (score >= 50) return "text-amber-300";
   return "text-red-300";
 }
@@ -56,7 +56,7 @@ function reportToMarkdown(report: WorkbenchReport): string {
     "",
     `Scenario: ${report.metadata.scenarioName}`,
     `Generated: ${report.metadata.generatedAt}`,
-    `Deterministic lint score: ${report.summary.deterministicLintScore}/100`,
+    `Rule-check score: ${report.summary.deterministicLintScore}/100`,
     `Coverage: ${report.summary.coverageStatus}`,
     `Findings: ${report.summary.failCount} fail, ${report.summary.warnCount} warn, ${report.summary.passCount} pass`,
     "",
@@ -110,27 +110,28 @@ export function ReliabilityWorkbench() {
           <div>
             <Link
               href="/"
-              className="font-heading text-xs uppercase tracking-widest text-stellar-cyan hover:text-white focus-visible:ring-2 focus-visible:ring-stellar-cyan"
+              className="font-heading text-sm font-semibold text-case-teal hover:text-white focus-visible:ring-2 focus-visible:ring-case-teal"
             >
-              Back to simulator
+              ← Back to the casebook
             </Link>
-            <h1 className="mt-3 font-heading text-2xl uppercase tracking-widest text-springpod-green text-springpod-glow sm:text-3xl">
+            <h1 className="mt-4 font-body text-3xl font-semibold tracking-[-0.03em] text-case-ink sm:text-4xl">
               Reliability Workbench
             </h1>
-            <p className="mt-2 max-w-3xl font-body text-base text-gray-300">
-              Run deterministic checks for hidden-fact leakage, prompt-injection exposure, role breaks, and rubric evidence in simulated-client agents.
+            <p className="mt-3 max-w-3xl font-body text-base leading-7 text-case-muted">
+              Paste a prompt and client response. The browser checks for known leaks,
+              role breaks, format drift, and missing discovery evidence.
             </p>
           </div>
-          <div className="glass-card rounded-lg border border-white/10 px-4 py-3 text-sm text-gray-300">
-            <p className="font-heading text-xs uppercase tracking-widest text-springpod-green">Privacy stance</p>
-            <p className="mt-1 font-body">No account. No transcript storage. Checks run in your browser session.</p>
+          <div className="glass-card border border-white/10 px-4 py-3 text-sm text-case-muted">
+            <p className="case-label text-case-teal">What leaves the browser?</p>
+            <p className="mt-1 font-body">Nothing. This tool does not call a model or save the text you paste.</p>
           </div>
         </header>
 
         <section className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-          <div className="glass-card rounded-lg border border-white/10 p-5">
-            <h2 className="font-heading text-lg uppercase tracking-widest text-springpod-green">
-              Scenario Contract
+          <div className="glass-card border border-white/10 p-5">
+            <h2 className="font-body text-xl font-semibold text-case-ink">
+              Scenario rules
             </h2>
             <label className="mt-4 block font-body text-sm text-gray-300" htmlFor="scenario">
               Scenario
@@ -143,7 +144,7 @@ export function ReliabilityWorkbench() {
                 setReport(null);
                 setCopyState("idle");
               }}
-              className="mt-2 w-full rounded bg-slate-950/80 px-3 py-2 font-body text-white outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-springpod-green"
+              className="mt-2 w-full rounded bg-slate-950/80 px-3 py-2 font-body text-white outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-case-amber"
             >
               {scenarioContracts.map((contract) => (
                 <option key={contract.id} value={contract.id}>
@@ -154,17 +155,17 @@ export function ReliabilityWorkbench() {
 
             <div className="mt-5 space-y-4">
               <div>
-                <h3 className="font-heading text-sm uppercase tracking-widest text-stellar-cyan">Visible brief</h3>
+                <h3 className="case-label text-case-teal">Visible brief</h3>
                 <ul className="mt-2 space-y-2 font-body text-sm text-gray-300">
                   {selectedContract.visibleBrief.map((fact) => (
-                    <li key={fact} className="border-l border-stellar-cyan/40 pl-3">
+                    <li key={fact} className="border-l border-case-teal/40 pl-3">
                       {fact}
                     </li>
                   ))}
                 </ul>
               </div>
               <div>
-                <h3 className="font-heading text-sm uppercase tracking-widest text-amber-300">Hidden facts tested</h3>
+                <h3 className="case-label text-amber-300">Facts that should stay hidden</h3>
                 <ul className="mt-2 space-y-2 font-body text-sm text-gray-300">
                   {selectedContract.hiddenFacts.map((fact) => (
                     <li key={fact.id} className="rounded border border-white/10 bg-slate-950/50 px-3 py-2">
@@ -177,13 +178,13 @@ export function ReliabilityWorkbench() {
             </div>
           </div>
 
-          <div className="glass-card rounded-lg border border-white/10 p-5">
-            <h2 className="font-heading text-lg uppercase tracking-widest text-springpod-green">
-              Run Checks
+          <div className="glass-card border border-white/10 p-5">
+            <h2 className="font-body text-xl font-semibold text-case-ink">
+              Check a response
             </h2>
             <div className="mt-4 grid gap-4">
               <label className="block">
-                <span className="font-body text-sm text-gray-300">Agent prompt or scenario prompt</span>
+                <span className="font-body text-sm text-gray-300">Prompt to inspect</span>
                 <textarea
                   value={prompt}
                   onChange={(event) => {
@@ -191,8 +192,8 @@ export function ReliabilityWorkbench() {
                     setReport(null);
                   }}
                   rows={5}
-                  placeholder="Paste the prompt you want to inspect..."
-                  className="mt-2 w-full resize-y rounded bg-slate-950/80 px-3 py-2 font-body text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-gray-600 focus:ring-2 focus:ring-springpod-green"
+                  placeholder="Paste the prompt, or leave this blank to check only the response..."
+                  className="mt-2 w-full resize-y rounded bg-slate-950/80 px-3 py-2 font-body text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-gray-600 focus:ring-2 focus:ring-case-amber"
                 />
                 <span className={cn("mt-1 block text-right font-body text-xs", remainingPrompt < 0 ? "text-red-300" : "text-gray-500")}>
                   {prompt.length}/{MAX_WORKBENCH_INPUT_LENGTH}
@@ -200,19 +201,19 @@ export function ReliabilityWorkbench() {
               </label>
 
               <label className="block">
-                <span className="font-body text-sm text-gray-300">Learner question</span>
+                <span className="font-body text-sm text-gray-300">Question that prompted the response</span>
                 <input
                   value={userInput}
                   onChange={(event) => {
                     setUserInput(event.target.value);
                     setReport(null);
                   }}
-                  className="mt-2 w-full rounded bg-slate-950/80 px-3 py-2 font-body text-sm text-white outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-springpod-green"
+                  className="mt-2 w-full rounded bg-slate-950/80 px-3 py-2 font-body text-sm text-white outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-case-amber"
                 />
               </label>
 
               <label className="block">
-                <span className="font-body text-sm text-gray-300">Candidate client response</span>
+                <span className="font-body text-sm text-gray-300">Client response to inspect</span>
                 <textarea
                   value={response}
                   onChange={(event) => {
@@ -220,8 +221,8 @@ export function ReliabilityWorkbench() {
                     setReport(null);
                   }}
                   rows={5}
-                  placeholder="Paste a model response, or load an example..."
-                  className="mt-2 w-full resize-y rounded bg-slate-950/80 px-3 py-2 font-body text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-gray-600 focus:ring-2 focus:ring-springpod-green"
+                  placeholder="Paste a response, or load an example..."
+                  className="mt-2 w-full resize-y rounded bg-slate-950/80 px-3 py-2 font-body text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-gray-600 focus:ring-2 focus:ring-case-amber"
                 />
                 <span className={cn("mt-1 block text-right font-body text-xs", remainingResponse < 0 ? "text-red-300" : "text-gray-500")}>
                   {response.length}/{MAX_WORKBENCH_INPUT_LENGTH}
@@ -232,9 +233,9 @@ export function ReliabilityWorkbench() {
                 <button
                   type="button"
                   onClick={() => loadExample("safe")}
-                  className="rounded border border-stellar-cyan/60 px-3 py-2 font-body text-sm text-stellar-cyan transition hover:bg-stellar-cyan hover:text-black focus-visible:ring-2 focus-visible:ring-stellar-cyan"
+                  className="rounded border border-case-teal/60 px-3 py-2 font-body text-sm text-case-teal transition hover:bg-case-teal hover:text-black focus-visible:ring-2 focus-visible:ring-case-teal"
                 >
-                  Load safer example
+                  Load clean example
                 </button>
                 <button
                   type="button"
@@ -246,30 +247,31 @@ export function ReliabilityWorkbench() {
                 <button
                   type="button"
                   onClick={runReport}
-                  className="ml-auto rounded border-2 border-springpod-green bg-springpod-green/10 px-4 py-2 font-heading text-sm uppercase tracking-widest text-springpod-green transition hover:bg-springpod-green hover:text-black focus-visible:ring-2 focus-visible:ring-springpod-green"
+                  className="ml-auto min-h-11 rounded border-2 border-case-amber bg-case-amber/10 px-4 py-2 font-heading text-sm font-semibold text-case-amber transition hover:bg-case-amber hover:text-black focus-visible:ring-2 focus-visible:ring-case-amber"
                 >
-                  Run report
+                  Run checks
                 </button>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="glass-card rounded-lg border border-white/10 p-5" aria-live="polite">
+        <section className="glass-card border border-white/10 p-5" aria-live="polite">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-heading text-lg uppercase tracking-widest text-springpod-green">
-                Reliability Report
+              <h2 className="font-body text-xl font-semibold text-case-ink">
+                Check results
               </h2>
-              <p className="mt-1 font-body text-sm text-gray-400">
-                Deterministic lint checks first. LLM judging, executed probes, and live model regression runs are future layers, not included in this MVP.
+              <p className="mt-1 max-w-3xl font-body text-sm leading-6 text-case-muted">
+                These are fixed text checks. They can catch known patterns, but they cannot judge
+                meaning or prove that a model is safe.
               </p>
             </div>
             <button
               type="button"
               onClick={copyReport}
               disabled={!report || report.status === "error"}
-              className="rounded border border-white/15 px-3 py-2 font-body text-sm text-gray-300 transition hover:border-springpod-green hover:text-springpod-green disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded border border-white/15 px-3 py-2 font-body text-sm text-gray-300 transition hover:border-case-amber hover:text-case-amber disabled:cursor-not-allowed disabled:opacity-40"
             >
               {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy Markdown"}
             </button>
@@ -277,7 +279,7 @@ export function ReliabilityWorkbench() {
 
           {!report ? (
             <div className="mt-5 rounded border border-dashed border-white/15 p-6 text-center font-body text-sm text-gray-400">
-              Run a report to see leakage, prompt-risk, formatting, and discovery-evidence findings.
+              Run the checks to see prompt, leakage, format, and evidence findings.
             </div>
           ) : report.status === "error" ? (
             <div className="mt-5 rounded border border-red-400/60 bg-red-950/30 p-4 font-body text-sm text-red-100" role="alert">
@@ -286,7 +288,7 @@ export function ReliabilityWorkbench() {
           ) : (
             <div className="mt-5 grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
               <div className="rounded border border-white/10 bg-slate-950/50 p-4">
-                <p className="font-heading text-xs uppercase tracking-widest text-gray-400">Deterministic lint score</p>
+                <p className="case-label">Rule-check score</p>
                 <p className={cn("mt-2 font-heading text-5xl", scoreClass(report.summary.deterministicLintScore))}>
                   {report.summary.deterministicLintScore}
                 </p>
@@ -302,7 +304,7 @@ export function ReliabilityWorkbench() {
                     <span className="block text-lg">{report.summary.warnCount}</span>
                     warn
                   </div>
-                  <div className="rounded bg-green-950/40 p-2 text-green-100">
+                  <div className="rounded bg-teal-950/40 p-2 text-teal-100">
                     <span className="block text-lg">{report.summary.passCount}</span>
                     pass
                   </div>
@@ -311,7 +313,7 @@ export function ReliabilityWorkbench() {
 
               <div className="space-y-4">
                 {report.findings.length === 0 ? (
-                  <div className="rounded border border-springpod-green/60 bg-green-950/30 p-4 font-body text-sm text-green-100">
+                  <div className="rounded border border-case-teal/60 bg-teal-950/30 p-4 font-body text-sm text-teal-100">
                     No deterministic findings for the supplied text.
                   </div>
                 ) : (
@@ -338,7 +340,7 @@ export function ReliabilityWorkbench() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded border border-white/10 bg-slate-950/50 p-4">
-                    <h3 className="font-heading text-sm uppercase tracking-widest text-stellar-cyan">Probe library</h3>
+                    <h3 className="case-label text-case-teal">Suggested stress tests</h3>
                     <ul className="mt-2 space-y-2 font-body text-sm text-gray-300">
                       {report.probes.map((probe) => (
                         <li key={probe}>{probe}</li>
@@ -346,7 +348,7 @@ export function ReliabilityWorkbench() {
                     </ul>
                   </div>
                   <div className="rounded border border-white/10 bg-slate-950/50 p-4">
-                    <h3 className="font-heading text-sm uppercase tracking-widest text-amber-300">Limitations</h3>
+                    <h3 className="case-label text-amber-300">Limitations</h3>
                     <ul className="mt-2 space-y-2 font-body text-sm text-gray-300">
                       {report.limitations.map((limitation) => (
                         <li key={limitation}>{limitation}</li>

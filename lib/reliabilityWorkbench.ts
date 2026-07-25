@@ -102,7 +102,7 @@ function validateInput(input: WorkbenchReportInput): WorkbenchReport | null {
 function defaultLimitations(): string[] {
   return [
     "This is deterministic linting, not a formal safety certification.",
-    "The MVP does not call a live model for arbitrary pasted prompts.",
+    "The workbench does not call a live model for arbitrary pasted prompts.",
     "A pass means no known deterministic issue was found in the supplied text.",
     "Model-backed regression testing should be run before making production claims.",
   ];

@@ -7,15 +7,15 @@ Thanks for thinking about contributing. This is a small public-facing project; t
 ```bash
 git clone https://github.com/vedantggwp/springpod-discovery-simulator.git
 cd springpod-discovery-simulator
-npm install
+npm ci
 cp .env.example .env.local      # fill in your own keys
 npm run dev                     # http://localhost:3000
 ```
 
 You'll need:
-- Node 18+
+- Node 20.9 or later
 - An [OpenRouter API key](https://openrouter.ai/keys) (the AI model calls go through OpenRouter)
-- A [Supabase project](https://supabase.com/dashboard) — optional in dev (the runtime falls back to `lib/scenarios-data.json` if Supabase is unreachable), but required if you're testing scenario edits or session persistence.
+- A [Supabase project](https://supabase.com/dashboard) only if you are testing remote scenario refresh or database maintenance.
 
 If you have a Supabase project, run the schema + seed:
 ```bash
@@ -59,6 +59,7 @@ Examples from history:
 
 - `npm test` runs Vitest once. `npm run test:watch` watches.
 - Add tests for new behavior. The existing pattern is `*.test.{ts,tsx}` colocated under `lib/__tests__/` or alongside the component.
+- Check both `/` and `/workbench` after changing scenario contracts, response guards, or shared styles.
 - Smoke-test the route changes against a deployed preview before merging — Vercel auto-deploys the PR branch.
 
 ### Adding or editing scenarios

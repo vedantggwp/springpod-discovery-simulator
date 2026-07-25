@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import type { Message } from "ai";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
-import { getContactPhotoUrl } from "@/lib/scenarios";
 import { getCompletionStatus, getNewlyObtainedDetails } from "@/lib/detailsTracker";
-import { cn, safeImageUrl } from "@/lib/utils";
 import { BriefModal } from "./chat/BriefModal";
 import { ChatComposer } from "./chat/ChatComposer";
 import { ChatHeader } from "./chat/ChatHeader";
@@ -16,7 +14,6 @@ import { DetailsTracker } from "./DetailsTracker";
 import { HintPanel } from "./HintPanel";
 import type { ScenarioV2 } from "@/lib/scenarios";
 
-/** Generic discovery starters when the user hasn't asked yet */
 const STARTER_PROMPTS = [
   "What's your current process?",
   "What's the main pain point?",
@@ -26,10 +23,8 @@ const STARTER_PROMPTS = [
 interface ChatRoomProps {
   scenario: ScenarioV2;
   onBack: () => void;
-  /** Restored messages from localStorage (Resume flow). */
   restoredMessages?: Message[] | null;
 }
-
 export function ChatRoom({ scenario, onBack, restoredMessages }: ChatRoomProps) {
   const prefersReducedMotion = useReducedMotion();
   const briefModalTriggerRef = useRef<HTMLButtonElement>(null);
@@ -58,86 +53,83 @@ export function ChatRoom({ scenario, onBack, restoredMessages }: ChatRoomProps) 
     charLimit,
   } = useChatSession(scenario, restoredMessages);
 
-  // Contact photo URL - sanitize DB value (https only) or fallback to DiceBear
-  const contactPhotoUrl = useMemo(() => {
-    const safe = safeImageUrl(scenario.contact_photo_url);
-    return safe ?? getContactPhotoUrl(scenario.avatarSeed);
-  }, [scenario.contact_photo_url, scenario.avatarSeed]);
+  const clientInitials = useMemo(
+    () =>
+      scenario.contact_name
+        .split(" ")
+        .map((part) => part[0])
+        .join("")
+        .slice(0, 2),
+    [scenario.contact_name]
+  );
 
   const handleBack = useCallback(() => {
     resetSession();
     onBack();
   }, [onBack, resetSession]);
 
-  // Track completion status for required details (pass data directly from DB scenario)
   const completionStatus = useMemo(
     () => getCompletionStatus(scenario.required_details || [], messages),
     [scenario.required_details, messages]
   );
 
-  // Show positive feedback when a new detail is uncovered
   useEffect(() => {
-    const newlyObtained = getNewlyObtainedDetails(prevCompletionStatusRef.current, completionStatus);
+    const newlyObtained = getNewlyObtainedDetails(
+      prevCompletionStatusRef.current,
+      completionStatus
+    );
     prevCompletionStatusRef.current = completionStatus;
     if (newlyObtained.length > 0) {
-      const label = newlyObtained[0].label;
-      setUncoveredLabel(label);
-      const t = setTimeout(() => setUncoveredLabel(null), 4000);
-      return () => clearTimeout(t);
+      setUncoveredLabel(newlyObtained[0].label);
+      const timer = setTimeout(() => setUncoveredLabel(null), 4000);
+      return () => clearTimeout(timer);
     }
   }, [completionStatus]);
 
-  // Brief modal: Escape to close and restore focus to trigger
   const closeBriefModal = useCallback(() => {
     setShowBriefModal(false);
     requestAnimationFrame(() => briefModalTriggerRef.current?.focus());
   }, []);
 
   return (
-    <div className="h-[100dvh] w-full max-w-2xl mx-auto flex flex-col glass-card border-x border-white/10">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-4xl flex-col overflow-hidden border-x border-white/[0.09] bg-[#101820]/95">
       <ChatHeader
         scenario={scenario}
-        contactPhotoUrl={contactPhotoUrl}
         isLoading={isLoading}
-        prefersReducedMotion={prefersReducedMotion}
         showBriefModal={showBriefModal}
         briefModalTriggerRef={briefModalTriggerRef}
         onBack={handleBack}
         onOpenBrief={() => setShowBriefModal(true)}
       />
 
-      {/* HUD Dashboard: equal-width Info Progress + Hints */}
-      <div className="grid grid-cols-2 gap-2 px-4 py-2 glass-card border-b border-white/10">
-        <DetailsTracker status={completionStatus} className="min-w-0" />
-        <HintPanel
-          hints={scenario.hints || []}
-          messages={messages}
-          lastUserMessageTime={lastUserMessageTime}
-          className="min-w-0"
-        />
+      <div className="grid shrink-0 grid-cols-1 border-b border-white/[0.09] sm:grid-cols-2">
+        <div className="min-w-0 border-b border-white/[0.09] px-3 py-2 sm:border-b-0 sm:border-r sm:px-5">
+          <DetailsTracker status={completionStatus} className="min-w-0" />
+        </div>
+        <div className="min-w-0 px-3 py-2 sm:px-5">
+          <HintPanel
+            hints={scenario.hints || []}
+            messages={messages}
+            lastUserMessageTime={lastUserMessageTime}
+            className="min-w-0"
+          />
+        </div>
       </div>
 
-      {/* In-chat goal */}
-      <p className="px-4 py-1.5 text-center font-body text-sm text-terminal-slate border-b border-white/10">
-        Goal: Uncover their real business problem
+      <p className="shrink-0 border-b border-white/[0.09] px-3 py-2 font-heading text-[10px] uppercase tracking-[0.16em] text-case-muted sm:px-5">
+        Objective <span className="ml-2 text-[#f2efe8]">Uncover the problem behind the brief</span>
       </p>
 
-      {/* Aha! moment: uncovered-detail pill (alert-amber + glitch) */}
       <AnimatePresence>
         {uncoveredLabel ? (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={
-              prefersReducedMotion
-                ? { opacity: 1, y: 0 }
-                : { opacity: 1, y: 0, x: [0, 2, -2, 0] }
-            }
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ x: { duration: 0.15 } }}
-            className="mx-4 mt-2 px-3 py-2 rounded-none bg-alert-amber/10 border-2 border-alert-amber shadow-amber-glow"
+            className="mx-3 mt-2 shrink-0 border-l-2 border-case-amber bg-[#1b2a35] px-3 py-2 sm:mx-5"
           >
-            <span className="font-body text-sm text-alert-amber">
-              ✓ You uncovered: <strong>{uncoveredLabel}</strong>
+            <span className="font-body text-sm text-[#f2efe8]">
+              New signal: <strong className="text-case-amber">{uncoveredLabel}</strong>
             </span>
           </motion.div>
         ) : null}
@@ -145,7 +137,7 @@ export function ChatRoom({ scenario, onBack, restoredMessages }: ChatRoomProps) 
 
       <ChatTranscript
         messages={messages}
-        contactPhotoUrl={contactPhotoUrl}
+        clientInitials={clientInitials}
         prefersReducedMotion={prefersReducedMotion}
         isLoading={isLoading}
         error={error}
