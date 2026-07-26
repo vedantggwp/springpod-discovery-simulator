@@ -82,3 +82,10 @@ export function getDisplayContentIfEndMeeting(content: string): {
   const finalMessage = match[1].trim();
   return { displayContent: finalMessage, meetingEnded: true, finalMessage };
 }
+
+/** App version and release info for the restored status banner. */
+export const APP_RELEASE = {
+  VERSION: "1.5.0",
+  WHATS_NEW_SUMMARY:
+    "Safer sessions, clearer errors, and a browser-only reliability workbench.",
+} as const;

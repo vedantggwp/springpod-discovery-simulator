@@ -4,9 +4,9 @@ Most client briefs describe a requested solution, not the problem beneath it. Th
 
 Choose a fictional case, read an incomplete brief, and interview an AI client for up to 15 questions. The client holds back the cause, constraints, and past failures until you ask about them.
 
-![Desktop casebook showing three fictional discovery cases](docs/assets/lobby-desktop.jpg)
+![Desktop engagement selector showing three fictional client briefs](docs/assets/lobby-desktop.jpg)
 
-_Production build at 1280×900. All names, organisations, and figures are fictional._
+_Production build in a 1280×900 desktop viewport. All names, organisations, and figures are fictional._
 
 ## What works
 

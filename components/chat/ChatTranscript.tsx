@@ -8,7 +8,7 @@ import type { ErrorDisplay } from "./useChatSession";
 
 interface ChatTranscriptProps {
   messages: Message[];
-  clientInitials: string;
+  contactPhotoUrl: string;
   prefersReducedMotion: boolean | null;
   isLoading: boolean;
   error: Error | undefined;
@@ -16,9 +16,10 @@ interface ChatTranscriptProps {
   reload: () => void;
   onBack: () => void;
 }
+
 export function ChatTranscript({
   messages,
-  clientInitials,
+  contactPhotoUrl,
   prefersReducedMotion,
   isLoading,
   error,
@@ -36,42 +37,55 @@ export function ChatTranscript({
 
   return (
     <div
-      className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-5 sm:px-5"
+      className="flex-1 overflow-y-auto p-4 space-y-4"
       aria-live="polite"
       aria-label="Chat messages"
     >
       {messages.map((message) => {
         const isAssistant = message.role === "assistant";
+        const animationProps = prefersReducedMotion
+          ? {}
+          : {
+              initial: { opacity: 0, y: 10 },
+              animate: { opacity: 1, y: 0 },
+              transition: { duration: 0.2 },
+            };
 
         return (
           <motion.div
             key={message.id}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
-            className={cn("flex min-w-0 gap-3", isAssistant ? "justify-start" : "justify-end")}
+            {...animationProps}
+            className={cn(
+              "flex gap-3",
+              isAssistant ? "justify-start" : "justify-end"
+            )}
           >
             {isAssistant ? (
               <>
-                <span
-                  className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center bg-[#1b2a35] font-heading text-[9px] text-case-amber"
-                  aria-hidden="true"
+                {/* eslint-disable-next-line @next/next/no-img-element -- remote SVG avatar preserves the original interface */}
+                <img
+                  src={contactPhotoUrl}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="rounded-lg shrink-0 self-start mt-1 border border-white/10"
+                  aria-hidden
+                />
+                <div
+                  className={cn(
+                    "max-w-[80%] prose prose-invert prose-sm font-body glass-card",
+                    "rounded-lg border border-white/10 px-3 py-2",
+                    "text-springpod-green text-base leading-relaxed"
+                  )}
                 >
-                  {clientInitials}
-                </span>
-                <div className="min-w-0 max-w-[82%] border-l border-white/[0.09] pl-3 sm:max-w-[72%]">
-                  <span className="case-label">Client</span>
-                  <div className="prose prose-invert prose-sm mt-2 break-words font-body text-base leading-7 text-[#f2efe8]">
-                    <ReactMarkdown urlTransform={safeMarkdownLink}>
-                      {getDisplayContentIfEndMeeting(message.content).displayContent}
-                    </ReactMarkdown>
-                  </div>
+                  <ReactMarkdown urlTransform={safeMarkdownLink}>
+                    {getDisplayContentIfEndMeeting(message.content).displayContent}
+                  </ReactMarkdown>
                 </div>
               </>
             ) : (
-              <div className="min-w-0 max-w-[86%] bg-[#1b2a35] px-4 py-3 sm:max-w-[72%]">
-                <span className="case-label">You</span>
-                <p className="mt-2 break-words font-body text-base leading-7 text-[#f2efe8]">
+              <div className="max-w-[80%] glass-card px-4 py-2 rounded-lg border border-white/10">
+                <p className="font-body text-stellar-cyan text-base leading-relaxed">
                   {message.content}
                 </p>
               </div>
@@ -81,34 +95,55 @@ export function ChatTranscript({
       })}
 
       {isLoading ? (
-        <div className="flex items-center gap-3" role="status">
-          <span className="h-2 w-2 bg-case-amber" aria-hidden="true" />
-          <span className="font-heading text-[10px] uppercase tracking-[0.16em] text-case-muted">
-            Client is composing…
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="flex items-center gap-3"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- remote SVG avatar preserves the original interface */}
+          <img
+            src={contactPhotoUrl}
+            alt=""
+            width={32}
+            height={32}
+            className="rounded-lg border border-white/10"
+            aria-hidden
+          />
+          <span className="font-body text-stellar-cyan text-base animate-pulse" role="status">
+            Neural Link: Processing
+            <span className="animate-blink">…</span>
           </span>
-        </div>
+        </motion.div>
       ) : null}
 
       {error ? (
-        <div className="border-t border-white/[0.09] py-5 text-center">
-          <p className="font-body text-sm text-red-300">{errorUI.message}</p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
+        <div className="flex flex-col items-center justify-center gap-3 py-4 px-4 text-center">
+          <span className="font-body text-red-400 text-base">
+            {errorUI.message}
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {errorUI.canRetry ? (
               <button
-                type="button"
                 onClick={() => reload()}
                 disabled={isLoading}
-                className="font-heading text-[10px] uppercase tracking-[0.16em] text-case-amber disabled:opacity-50"
+                aria-label={errorUI.retryLabel}
+                className={cn(
+                  "font-heading text-sm text-springpod-green",
+                  "border border-springpod-green shadow-green-glow px-3 py-1.5",
+                  "hover:bg-springpod-green hover:text-black transition-colors",
+                  "disabled:opacity-50 disabled:cursor-not-allowed",
+                  "focus-visible:ring-2 focus-visible:ring-springpod-green"
+                )}
               >
                 {errorUI.retryLabel}
               </button>
             ) : null}
             <button
-              type="button"
               onClick={onBack}
-              className="font-heading text-[10px] uppercase tracking-[0.16em] text-case-muted hover:text-case-amber"
+              aria-label="Back to client selection"
+              className="font-body text-springpod-green underline hover:text-green-300"
             >
-              {errorUI.canRetry ? "Back to cases" : errorUI.retryLabel}
+              {errorUI.canRetry ? "Back to lobby" : errorUI.retryLabel}
             </button>
           </div>
         </div>

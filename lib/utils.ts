@@ -6,6 +6,20 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * Accept only HTTP(S) image URLs. This blocks executable and embedded-data URLs.
+ */
+export function safeImageUrl(url: string | null | undefined): string | null {
+  if (url == null || typeof url !== "string" || url.trim() === "") return null;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return url.trim();
+  } catch {
+    // Invalid URLs are rejected below.
+  }
+  return null;
+}
+
+/**
  * For use with ReactMarkdown: only allow http(s) links; block javascript:, data:, etc.
  */
 export function safeMarkdownLink(href: string | null | undefined): string {
