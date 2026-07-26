@@ -79,8 +79,8 @@ export function HintPanel({
 
   useEffect(() => {
     if (!lastUserMessageTime) return;
-    const scheduledHints = timerCreatedForRef.current;
 
+    const scheduledHints = timerCreatedForRef.current;
     const timeBasedHints = allHints.filter(
       (h) =>
         h.trigger === "time" &&
@@ -144,13 +144,13 @@ export function HintPanel({
   const getCategoryIcon = (category: ScenarioHint["category"]) => {
     switch (category) {
       case "discovery":
-        return "DISC";
+        return "🔍";
       case "technical":
-        return "TECH";
+        return "⚙️";
       case "relationship":
-        return "REL";
+        return "🤝";
       default:
-        return "NOTE";
+        return "💡";
     }
   };
 
@@ -162,28 +162,32 @@ export function HintPanel({
         aria-expanded={isExpanded}
         aria-label={`Hints panel. ${visibleHints.length} hints available. Click to ${isExpanded ? "collapse" : "expand"}.`}
         className={cn(
-          "w-full flex items-center gap-3 py-1.5 bg-transparent transition-colors duration-200",
-          "focus-visible:ring-2 focus-visible:ring-case-amber"
+          "w-full flex items-center gap-3 px-3 py-2 glass-card rounded-lg",
+          "border border-white/10 transition-all duration-200",
+          "hover:border-alert-amber hover:shadow-amber-glow",
+          "focus-visible:ring-2 focus-visible:ring-alert-amber",
+          visibleHints.length > 0 && "border-alert-amber/50"
         )}
       >
-        <span className="case-label">Guidance</span>
+        {/* Icon */}
+        <span className="text-lg">💡</span>
 
         {/* Label */}
         <div className="flex-1 text-left">
-          <span className="font-body text-sm text-[#f2efe8]">
+          <span className="font-body text-sm text-gray-300">
             {visibleHints.length > 0 ? (
-              <span className="text-case-amber">
+              <span className="text-yellow-400">
                 {visibleHints.length} hint{visibleHints.length !== 1 ? "s" : ""} available
               </span>
             ) : (
-              "Available on request"
+              "Need a hint?"
             )}
           </span>
         </div>
 
         {/* Badge for new hints */}
         {visibleHints.length > 0 && !isExpanded ? (
-          <span className="font-heading text-[10px] tabular-nums text-case-amber">
+          <span className="w-5 h-5 flex items-center justify-center bg-yellow-500 text-black text-sm font-bold rounded-full">
             {visibleHints.length}
           </span>
         ) : null}
@@ -192,9 +196,9 @@ export function HintPanel({
         <motion.span
           animate={{ rotate: isExpanded ? 180 : 0 }}
           transition={{ duration: 0.2 }}
-          className="font-heading text-[10px] text-case-muted"
+          className="text-gray-500"
         >
-          +
+          ▼
         </motion.span>
       </button>
 
@@ -208,9 +212,9 @@ export function HintPanel({
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="mt-2 border-t border-white/[0.09] pt-3">
-              <h3 className="case-label mb-3">
-                Guidance
+            <div className="mt-2 p-3 glass-card border border-white/10 rounded-lg">
+              <h3 className="font-heading text-sm text-yellow-400 mb-3">
+                HINTS
               </h3>
 
               {/* Active Hints */}
@@ -221,13 +225,13 @@ export function HintPanel({
                       key={item.hint.id}
                       initial={prefersReducedMotion ? {} : { opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
-                      className="relative border-l-2 border-case-amber bg-white/[0.02] p-3"
+                      className="relative p-3 bg-yellow-900/10 border border-yellow-800/30 rounded-sm"
                     >
                       <div className="flex items-start gap-2">
-                        <span className="font-heading text-[9px] tracking-[0.12em] text-case-muted">
+                        <span className="text-sm">
                           {getCategoryIcon(item.hint.category)}
                         </span>
-                        <p className="flex-1 font-body text-sm text-[#f2efe8]">
+                        <p className="flex-1 font-body text-sm text-yellow-200">
                           {item.hint.hint}
                         </p>
                         <button
@@ -238,15 +242,15 @@ export function HintPanel({
                           ✕
                         </button>
                       </div>
-                      <span className="mt-2 inline-block font-body text-xs text-case-muted capitalize">
+                      <span className="mt-2 inline-block font-body text-sm text-gray-600 capitalize">
                         {item.hint.category}
                       </span>
                     </motion.li>
                   ))}
                 </ul>
               ) : (
-                <p className="font-body text-sm leading-6 text-case-muted">
-                  No contextual hint has appeared. You can request one below.
+                <p className="font-body text-sm text-gray-500">
+                  No hints triggered yet. Hints appear when the client mentions certain topics, after a short pause, or when you click &quot;Show me a hint&quot; below. Keep asking questions!
                 </p>
               )}
 
@@ -256,10 +260,10 @@ export function HintPanel({
                   onClick={showManualHint}
                   className={cn(
                     "mt-4 w-full py-2 px-3",
-                    "font-heading text-[10px] uppercase tracking-[0.14em] text-case-amber",
-                    "border border-white/[0.12]",
-                    "hover:bg-white/[0.03] transition-colors",
-                    "focus-visible:ring-2 focus-visible:ring-case-amber"
+                    "font-body text-sm text-yellow-400",
+                    "border border-yellow-700/50 rounded-sm",
+                    "hover:bg-yellow-900/20 transition-colors",
+                    "focus-visible:ring-2 focus-visible:ring-yellow-400"
                   )}
                 >
                   Show me a hint ({remainingManualHints} remaining)

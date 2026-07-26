@@ -2,146 +2,219 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --ground: #101820;
-  --panel: #16222c;
-  --panel-raised: #1b2a35;
-  --text: #f2efe8;
-  --dim: #a8b4bc;
-  --faint: #6f7f89;
-  --hairline: rgba(242, 239, 232, 0.13);
-  --accent: #ffb454;
-  --secondary: #7cc7b7;
-  --warning: #ff876f;
-  color-scheme: dark;
-}
+/* Space-Grade Mission Control: black-dominant, no white on scroll */
 @layer base {
   html {
+    background: #000000;
     min-height: 100%;
-    background: var(--ground);
   }
-
   body {
+    background: linear-gradient(to bottom, #020617, #000000);
     min-height: 100%;
-    background:
-      radial-gradient(circle at 8% 0%, rgba(255, 180, 84, 0.11), transparent 28rem),
-      radial-gradient(circle at 96% 14%, rgba(124, 199, 183, 0.08), transparent 30rem),
-      var(--ground);
-    color: var(--text);
-  }
-
-  ::selection {
-    background: rgba(255, 180, 84, 0.3);
-    color: #fffaf1;
+    position: relative;
   }
 }
 
+/* Glass card: single source for glassmorphism */
 @layer components {
   .glass-card {
-    background: rgba(22, 34, 44, 0.92);
-    border-color: var(--hairline);
+    @apply backdrop-blur-md bg-white/5 border border-white/10;
   }
 
-  .case-label {
-    font-family: "Avenir Next", Avenir, "Helvetica Neue", sans-serif;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    color: var(--dim);
+  .text-springpod-glow {
+    text-shadow:
+      0 0 10px rgba(34, 197, 94, 0.3),
+      0 0 8px rgba(34, 197, 94, 0.5),
+      0 0 16px rgba(34, 197, 94, 0.3);
   }
-
-  .case-rule {
-    border-color: var(--hairline);
+  /* All primary green text gets subtle glow */
+  .text-springpod-green {
+    text-shadow: 0 0 10px rgba(34, 197, 94, 0.3);
   }
 }
 
-@keyframes case-settle {
-  from {
-    opacity: 0.35;
-    transform: translateY(5px);
+/* Fuel-gauge shimmer for DetailsTracker progress bar */
+@keyframes fuel-gauge-shimmer {
+  0% {
+    background-position: -100% 0;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.case-enter {
-  animation: case-settle 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes meter-settle {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
+  100% {
+    background-position: 200% 0;
   }
 }
 
 .animate-fuel-shimmer {
-  animation: meter-settle 640ms cubic-bezier(0.16, 0.84, 0.28, 1) both;
-  transform-origin: left;
+  animation: fuel-gauge-shimmer 2s ease-in-out infinite;
 }
 
-.animate-orbit,
-.animate-orbit-sm,
-.animate-marquee,
-.animate-pulse-glow,
-.animate-led-flicker {
-  animation: none;
+@media (prefers-reduced-motion: reduce) {
+  .animate-fuel-shimmer {
+    animation: none;
+  }
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+/* Orbital dot around primary avatars (centered in wrapper, then orbit radius 42px) */
+@keyframes orbit {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg) translateX(42px) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg) translateX(42px) rotate(-360deg);
+  }
 }
 
-::-webkit-scrollbar {
-  width: 8px;
+.animate-orbit {
+  animation: orbit 4s linear infinite;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--ground);
+@keyframes orbit-sm {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg) translateX(26px) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg) translateX(26px) rotate(-360deg);
+  }
 }
 
-::-webkit-scrollbar-thumb {
-  background: #42535e;
+.animate-orbit-sm {
+  animation: orbit-sm 4s linear infinite;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #5e707a;
+@media (prefers-reduced-motion: reduce) {
+  .animate-orbit,
+  .animate-orbit-sm {
+    animation: none;
+  }
 }
 
-.prose {
-  font-family: "Avenir Next", Avenir, sans-serif;
-}
-
-.prose strong {
-  color: var(--accent);
-}
-
-.prose ul {
-  list-style-type: "— ";
-}
-
-.prose li::marker,
-.orientation-list li::marker {
-  color: var(--accent);
-}
-
-.orientation-list {
-  list-style-type: square;
-}
-
+/* Reduced motion support (Web Interface Guidelines) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+/* Base focus-visible ring for all interactive elements */
+:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #22c55e;
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #16a34a;
+}
+
+/* Typography overrides */
+.prose {
+  font-family: var(--font-body), sans-serif;
+}
+
+.prose strong {
+  color: #4ade80;
+}
+
+.prose ul {
+  list-style-type: "▶ ";
+}
+
+.prose li::marker {
+  color: #22c55e;
+}
+
+/* Lobby orientation list: visible bullets (not camouflaged with starfield) */
+.orientation-list {
+  list-style-type: disc;
+}
+.orientation-list li::marker {
+  color: #22c55e;
+  font-size: 1.25em;
+}
+
+/* LED Banner Styles (WhatsNewBanner / LedBanner) */
+.led-text {
+  font-family: var(--font-heading), sans-serif;
+  font-size: 0.875rem;
+  color: #22c55e;
+  text-shadow:
+    0 0 5px #22c55e,
+    0 0 10px #22c55e,
+    0 0 20px #22c55e,
+    0 0 40px #166534;
+  letter-spacing: 0.2em;
+}
+
+/* Marquee animation for LED banner */
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 15s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Start Meeting pulse glow (disabled in reduced-motion) */
+@keyframes pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(34, 197, 94, 0.6);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-glow {
+    animation: none;
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.4);
+  }
+}
+
+/* VIEW BRIEF button: subtle LED flicker (hardware feel) */
+@keyframes led-flicker {
+  0%, 90%, 100% { opacity: 1; filter: brightness(1); }
+  92% { opacity: 0.95; filter: brightness(0.9); }
+  94% { opacity: 1; filter: brightness(1.05); }
+  96% { opacity: 0.98; filter: brightness(0.95); }
+  98% { opacity: 1; filter: brightness(1); }
+}
+.animate-led-flicker {
+  animation: led-flicker 3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-led-flicker { animation: none; }
 }

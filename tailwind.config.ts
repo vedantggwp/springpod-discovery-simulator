@@ -9,8 +9,11 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        heading: ["Avenir Next", "Avenir", "Helvetica Neue", "sans-serif"],
-        body: ["Avenir Next", "Avenir", "Helvetica Neue", "sans-serif"],
+        heading: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
+        body: ["var(--font-geist-sans)", "sans-serif"],
+      },
+      textShadow: {
+        "green-glow": "0 0 10px rgba(34, 197, 94, 0.3)",
       },
       /* Typography: proportional scale by function (~1.2 ratio)
        * Display 2xl | H1 xl | H2 lg | Body base | Caption sm | Overline xs */
@@ -23,15 +26,19 @@ export default {
         "2xl": ["1.5rem", { lineHeight: "1.5rem" }],
       },
       colors: {
-        "case-ground": "#101820",
-        "case-panel": "#16222c",
-        "case-raised": "#1b2a35",
-        "case-ink": "#f2efe8",
-        "case-muted": "#a8b4bc",
-        "case-faint": "#6f7f89",
-        "case-amber": "#ffb454",
-        "case-teal": "#7cc7b7",
-        "case-coral": "#ff876f",
+        "terminal-green": "#22c55e",
+        "terminal-dark": "#0a0a0a",
+        "retro-bg": "#020617",
+        "navy-dark": "#020617",
+        "springpod-green": "#22C55E",
+        "stellar-cyan": "#0EA5E9",
+        "alert-amber": "#F59E0B",
+        "terminal-slate": "#64748B",
+      },
+      boxShadow: {
+        "green-glow": "0 0 15px rgba(34, 197, 94, 0.4)",
+        "neon-green": "0 0 20px rgba(34, 197, 94, 0.4)",
+        "amber-glow": "0 0 12px rgba(245, 158, 11, 0.5)",
       },
       animation: {
         blink: "blink 1s step-end infinite",
